@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Convention Planner · Prototype</title>
+<style>
+:root{font:15px/1.5 'Segoe UI',sans-serif;color:#243b35;background:#f3f5ef}*{box-sizing:border-box}body{margin:0}header{padding:16px 28px;background:white;border-bottom:1px solid #dce4da;display:flex;justify-content:space-between;align-items:center}.badge{background:#eee8cd;padding:5px 10px;border-radius:6px;font-size:12px}main{max-width:1440px;margin:auto;padding:28px}h1,h2,p{margin:0 0 12px}h1{font-size:30px}h2{font-size:19px}.muted{color:#677970;font-size:13px}.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:22px 0}button,input,select{font:inherit;border:1px solid #cbd7cb;background:white;color:inherit;border-radius:7px;padding:9px 12px}button{cursor:pointer}button:hover{background:#e8f0e5}button:disabled{opacity:.5;cursor:wait}input:disabled,select:disabled{opacity:.55;cursor:not-allowed}.primary{background:#246850;color:white}.primary:hover{background:#1d5843}input[type=search]{min-width:260px;flex:1}input[type=checkbox]{accent-color:#246850}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #327ab0;outline-offset:2px}.summary{background:#e8efe3;padding:14px 18px;border-radius:9px;margin:16px 0}.error{background:#fff0e5;color:#8a3924;padding:14px;border-radius:8px;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}.day{background:white;border:1px solid #dce4da;border-radius:12px;padding:16px;min-width:0}.event{padding:12px;margin:10px 0;border:1px solid #dde4dc;border-left:4px solid #9194bb;border-radius:6px;display:block;width:100%;text-align:left;background:#f7f8fc}.event.registered{background:#e5f0e7;border-left-color:#246850}.event.conflict{border-left-color:#ba4d35}.event strong,.event small{display:block}.event small{color:#5b6d63}.pill{font-size:11px;font-weight:600;margin-top:6px;color:#246850}.empty{padding:50px 30px;background:white;border:1px dashed #b9c8b7;border-radius:12px;text-align:center}.notice{font-size:13px;margin-top:8px;color:#92502c}dialog{border:1px solid #dce4da;border-radius:14px;max-width:620px;width:90%;padding:26px;color:inherit}dialog::backdrop{background:#172e2860}.dialogbar{display:flex;justify-content:space-between;gap:12px}.description{white-space:pre-wrap;margin:18px 0;max-height:240px;overflow:auto}.details{display:grid;grid-template-columns:90px 1fr;gap:8px;margin:18px 0}.details dt{color:#677970}.details dd{margin:0;overflow-wrap:anywhere}footer{margin-top:26px;font-size:12px;color:#677970}[hidden]{display:none!important}
+button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #246850}.group-label{font-size:11px;color:#536d5d;margin-top:5px}.priority-chip{font-size:12px}.warning-box{padding:10px 14px;border-left:3px solid #b97836;background:#fff4e5;margin:8px 0}.status-line{font-weight:600;margin:12px 0}dialog{max-height:94vh;overflow:auto}.preference-slider{flex:1;min-width:260px;width:100%;max-width:640px;margin:12px 0}.preference-slider input[type=range]{width:100%;padding:0;height:30px;accent-color:#246850;background:transparent}.slider-labels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;font-size:12px;text-align:center}.slider-labels span{padding:5px 2px;border-radius:5px;overflow-wrap:anywhere}.slider-labels .selected{background:#246850;color:white;font-weight:600}.slider-labels .avoid-label{color:#983d2b}.slider-labels .avoid-label.selected{background:#983d2b;color:white}.preference-slider.is-avoid input[type=range]{accent-color:#983d2b}.slider-status{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.slider-exclusion{color:#983d2b;font-weight:600}.slider-inheritance{display:block;margin-bottom:8px}.preference-slider input:disabled{opacity:.4}.type-name{flex:0 1 260px;overflow-wrap:anywhere;padding-top:12px}.type-preference-row{align-items:flex-start;border-bottom:1px solid #ccd7c6;padding-bottom:10px}
+.preference-section{border-top:1px solid #ccd7c6;margin-top:16px;padding-top:12px}.preference-section>summary{font-size:19px;font-weight:600;cursor:pointer;padding:6px 0}.preference-section>summary:focus-visible{outline:3px solid #327ab0;outline-offset:2px}.preference-section[open]>summary{margin-bottom:12px}
+#details{padding:0;width:min(760px,94vw);max-width:760px;max-height:94vh;overflow:hidden}#details[open]{display:flex;flex-direction:column}.modal-header{padding:18px 22px;border-bottom:1px solid #dce4da;flex:none;align-items:flex-start}.modal-header h2{margin:0;overflow-wrap:anywhere}#modal-content{overflow:auto;padding:0 22px 18px;min-height:0}.modal-footer{padding:12px 22px;border-top:1px solid #dce4da;background:#f3f5ef;flex:none}.modal-footer p{margin:6px 0 0}.modal-footer #warning,.modal-footer #detail-error{max-height:90px;overflow:auto}.modal-footer .notice:empty{display:none}.modal-section{border-top:1px solid #dce4da;margin-top:16px;padding-top:10px}.modal-section>summary{cursor:pointer;font-weight:600;padding:6px 0}.modal-section>summary:focus-visible{outline:3px solid #327ab0}.section-preview{display:block;font-size:12px;font-weight:400;color:#677970;margin:3px 0 6px 18px}.modal-section .description{max-height:none;overflow:visible}.session-option{border:1px solid #dce4da;border-radius:8px;padding:12px;margin:10px 0}.session-option p{margin:4px 0}.session-option button{margin-top:6px}
+.visit-buffer-group{border:1px solid #cbd7cb;border-radius:8px;margin:16px 0;padding:10px 14px}.visit-buffer-group legend{font-weight:600;padding:0 6px}.visit-buffer-group .bar{margin:6px 0 10px;align-items:flex-end}.visit-buffer-group p{margin:0}
+.card-status{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:8px}.card-status:empty{display:none}.card-status .pill{display:inline-block;margin:0;padding:3px 7px;border-radius:5px;background:#e5eee5}
+#families-dialog{max-width:1000px;width:94vw}.match-card,.family-member{border:1px solid #ccd7c6;border-radius:8px;padding:12px;margin:10px 0}.match-card h3{margin:0 0 6px}#match-list{max-height:300px;overflow:auto}#family-members{max-height:380px;overflow:auto}.family-member .bar{margin:8px 0}.family-member details{margin-top:8px}.family-member article{padding:8px;border-top:1px solid #dce4da}.family-member article p{white-space:pre-wrap;font-size:13px}#family-editor{border-top:2px solid #ccd7c6;padding-top:18px}
+#family-overview-panel{border-block:1px solid #ccd7c6;margin:16px 0;padding:12px 0}#family-overview-panel>summary{font-size:19px;font-weight:600;cursor:pointer}.family-map{border:1px solid #ccd7c6;border-radius:8px;padding:14px;margin:12px 0;overflow-x:auto}.family-map table{border-collapse:collapse;width:100%;font-size:13px}.family-map th,.family-map td{text-align:left;padding:8px;border-bottom:1px solid #dde4dc;vertical-align:top}.family-map h3{margin:0}.bgg-id{max-width:170px}#family-bgg-link{display:block;font-size:13px}.bgg-reference{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#tournaments-dialog{width:min(900px,94vw);max-width:900px;max-height:90vh;overflow:auto;border:1px solid #ccd7c6;border-radius:14px;padding:22px}.tournament-review-card{border:1px solid #ccd7c6;border-radius:8px;padding:14px;margin:12px 0}.tournament-review-card h3{margin:0 0 8px}.tournament-review-card select{max-width:100%}
+#family-picker{width:min(600px,94vw);border:1px solid #ccd7c6;border-radius:14px;padding:22px}#family-candidates{max-height:300px;overflow:auto}#family-add-panel,#family-membership-preview{border-block:1px solid #ccd7c6;padding:12px 0;margin:16px 0}#family-preview-rows{max-height:250px;overflow:auto}#family-preview-rows table{border-collapse:collapse;width:100%;font-size:13px}#family-preview-rows th,#family-preview-rows td{text-align:left;padding:8px;border-bottom:1px solid #dde4dc;vertical-align:top}
+.match-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.comparison-activity{border:1px solid #ccd7c6;padding:12px;min-width:0;overflow-wrap:anywhere}.comparison-activity p{white-space:pre-wrap}.match-card>details>summary{cursor:pointer;font-weight:600;padding:8px 0}.match-card select{max-width:100%}@media(max-width:650px){.match-comparison{grid-template-columns:1fr}}.queue-card{border:1px solid #ccd7c6;border-radius:10px;padding:18px;margin:16px 0;background:white}.queue-card h3{margin-top:0}.queue-card>details>summary{cursor:pointer;font-weight:600;padding:10px 0}[hidden]{display:none!important}.quick-avoid{border:1px solid #ccd7c6;border-radius:8px;padding:12px;margin-top:14px}.avoid-section{border-top:1px solid #ccd7c6}.avoid-section>summary{cursor:pointer;font-weight:600;padding:9px 0}.avoid-section>summary:focus-visible{outline:3px solid #327ab0}.avoid-rule{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #dce4da;padding:7px 0}.avoid-rule>div{min-width:0;overflow-wrap:anywhere}.avoid-rule strong{font-size:14px;font-weight:500}.avoid-rule p{margin:2px 0;font-size:12px}.avoid-rule button{flex:none;padding:5px 9px;font-size:12px}.avoid-section-note{font-size:12px;margin:3px 0 7px}.avoid-inherited{font-size:13px;padding:5px 0;margin:0}.preference-change{display:grid;grid-template-columns:minmax(220px,1fr) minmax(280px,1fr);gap:18px;border-top:1px solid #ccd7c6;padding:14px 0;overflow-wrap:anywhere}.preference-change p{margin:5px 0;font-size:13px}.change-reset-preview{color:#365733}.change-controls{align-self:center;display:flex;flex-wrap:wrap;gap:8px}.change-controls .preference-slider{width:100%}#changes-list{max-height:620px;overflow:auto;padding-right:8px}@media(max-width:700px){.preference-change{grid-template-columns:1fr}}
+.event.waitlisted{border:2px dashed #a16e27;background:#fff8e8}.waitlist-row{display:flex;justify-content:space-between;gap:16px;border-top:1px solid #ccd7c6;padding:10px 0}.waitlist-row p{margin:4px 0}.waitlist-row .change-controls{flex-shrink:0}.session-snapshot{font-weight:600;background:#eef2e8;padding:10px;border-radius:6px}.waitlist-controls{border:1px solid #ccd7c6;border-radius:8px;padding:12px;margin:12px 0}.waitlist-controls label{display:block;margin:8px 0}@media(max-width:650px){.waitlist-row{display:block}}.slot-alternatives{margin:0 0 .8rem}.slot-alternatives summary{cursor:pointer;color:#245848}.slot-alternatives li{margin:.5rem 0}.slot-alternatives small{display:block}.slot-alternatives button{margin-top:.25rem}</style>
+<header><strong>▦ Convention Planner</strong><span class="badge">Prototype · Checkpoint 29</span></header>
+<main><h1>Your Convention, In One Place</h1><div class="summary"><div class="bar" style="margin:0"><label><strong>Current Plan</strong> <select id="current-plan" aria-label="Current Plan" style="max-width:420px"></select></label><button id="plan-new">New Plan</button><button id="plan-duplicate">Duplicate Plan</button><button id="plan-rename">Rename Plan</button></div><p id="plan-description" class="muted" style="margin:10px 0 0">Plans keep separate choices and schedules. Switching stops a running search and keeps its best result.</p></div><p class="muted" id="edition">Import an export to begin.</p><div class="bar"><button id="import-api" class="primary">Import From Tabletop.Events</button><button id="import">Import CSV</button><input id="file" type="file" accept=".csv,text/csv" hidden><span class="muted"><span id="catalog-import-status" role="status">Catalog saved on this PC</span></span></div><p id="availability-snapshot" class="muted"></p><div id="error" class="error" role="alert" hidden></div><div class="summary" id="summary">Live suggestions and recorded registrations.</div><div class="bar"><button id="catalog-view" aria-pressed="true">Event Catalog</button><button id="schedule-view" aria-pressed="false">Suggested Schedule</button><button id="registration-view" aria-pressed="false">Registration Queue</button><button id="undo" disabled>Undo</button><button id="review-families">Review Related Activities</button><button id="view-families">View Families</button><span id="undo-description" class="muted">No changes to undo in this session.</span></div><p class="muted">Requested meals first, then prioritized activities, then prioritized early-arrival windows, then soft session limits, then Most Activities. Registered sessions remain fixed. Fixed sessions use their full duration. Flexible visits use planned attendance intervals.</p><details class="summary" id="session-rules-panel" open><summary>Session Rules</summary>
+<div class="bar"><label>Between Sessions <input id="gap" type="number" min="0" max="180" step="1" value="15" style="width:75px"> min</label><label><input id="avoid" type="checkbox" checked> Avoid Repeats</label><label><input id="avoid-tournaments" type="checkbox" checked> Avoid Tournaments</label><button id="review-tournaments">Review Tournaments</button><label><input id="favor-guest-sessions" type="checkbox" checked aria-describedby="guest-ranking-help"> Favor Convention Guest Sessions</label><label><input id="exclude-waitlists" type="checkbox"> Exclude Sessions With Waitlists</label></div>
+<p class="muted" id="guest-ranking-help">When enabled, more preferred guest sessions break schedule ties. When off, the planner still favors a preferred guest when choosing a session of the same game, before its preferred variant. You can swap to an otherwise equal ordinary session. Explicit guest priorities apply in both modes.</p>
+<p class="muted">Exclude Sessions With Waitlists skips fixed sessions with an imported waitlist count above zero, including priorities. Confirmed registrations and your personal waitlist reservations remain. Unknown counts, flexible visits and reminders are unaffected. This setting survives imports.</p><p class="muted">The limits below apply only to fixed sessions, using their full duration without transition buffers. Flexible visits, meals, deadline tasks and reminders do not count toward either limit.</p>
+<p><strong>Soft preferences come before Most Activities.</strong> Explicit priorities may exceed a soft preference, but never a hard limit. The planner looks for a compliant occurrence first. Registered sessions remain locked and count toward daily totals; conflicts are shown as warnings.</p>
+<div class="bar"><label>Limits For <select id="session-limit-day"><option value="">Convention Defaults</option></select></label></div>
+<div class="bar"><label>Maximum Sessions Per Day <select id="session-count-mode" aria-label="Maximum Sessions Per Day Rule"></select></label><label>Sessions <input id="session-count-value" type="number" min="0" max="100" step="1" value="3" required style="width:80px"></label></div>
+<div class="bar"><label>Maximum Session Length <select id="session-length-mode" aria-label="Maximum Session Length Rule"></select></label><label>Hours <input id="session-length-hours" type="number" min="0" max="24" step="1" value="2" required style="width:75px"></label><label>Minutes <input id="session-length-minutes" type="number" min="0" max="59" step="1" value="0" required style="width:75px"></label></div>
+<p id="session-limit-summary" class="muted" aria-live="polite"></p><p id="session-load" class="muted"></p>
+<p class="muted">Per-day overrides are independent for each limit. Choose Inherit Convention Default to follow future default changes, or No Limit to remove a limit for that day. Sessions after midnight and before 4 AM belong to the previous convention day. A session spanning days counts on its starting convention day.</p></details><details class="summary" id="preferences-panel"><summary>Activity Preferences</summary>
+<p class="muted">Strongly Prefer, Prefer, Neutral, and Prefer Less break ties after requirements, activity count, and soft finish limits. Avoid excludes suggestions, including priorities. Existing registrations remain locked with a warning. Event-type and age-range soft scores add together. Individual activity preferences replace those soft scores; Avoid at any level always excludes.</p>
+<label>Search Preferences <input id="preference-search" type="search" placeholder="Search activity or event type…"></label>
+<details class="preference-section" id="event-types-section" open><summary>Event Types</summary><p class="muted">Event types come from the CSV. Set your preference for each type below. Counts show sessions in the latest import, including full sessions.</p><div id="type-preferences"></div></details>
+<details class="preference-section" id="age-ranges-section" open><summary>Age Ranges</summary><p class="muted">All age ranges start at Neutral. Set Avoid to exclude a range from suggestions. Counts show sessions in the latest import, including full sessions.</p><div id="age-preferences"></div></details>
+<details class="preference-section" id="activities-section" open><summary>Activities</summary><label>Activity <select id="preference-activity" class="pref-control" style="max-width:100%"></select></label>
+<div class="bar"><div id="group-level"></div><label><input type="checkbox" id="group-priority" class="pref-control"> Prioritize This Activity</label></div>
+<p id="preference-explanation" class="muted"></p></details><h2>Prioritized Activities</h2><div id="priority-list"></div><h2>Avoided Items</h2><div id="avoid-list"></div></details>
+<details class="summary" id="my-waitlist-panel"><summary id="my-waitlist-panel-heading">My Waitlist</summary><p class="muted">Tentative time, not confirmed attendance. These records survive imports. Changes here do not join or leave the convention’s actual waitlist.</p><div id="my-waitlist-panel-list"></div></details>
+<details class="summary" id="capacity-panel"><summary id="capacity-panel-heading">Marked At Capacity</summary><p class="muted">Manual overrides exclude suggestions, including priorities. A successful new import clears these overrides. Confirmed registrations stay locked.</p><div id="capacity-panel-list"></div></details>
+<details class="summary" id="preference-changes-panel"><summary id="changes-heading">My Preference Changes</summary>
+<p class="muted">Review your current custom settings, including items outside your suggested schedule. Reset removes only the indicated override. The preview shows the inherited value or default that takes its place; other Avoid rules and priorities remain active.</p>
+<div class="bar"><label>Search Changes <input id="changes-search" type="search" placeholder="Search name, setting, or inherited source"></label><label>Category <select id="changes-category"><option value="All">All</option></select></label><button id="changes-clear" type="button">Reset Filters</button></div><p id="changes-count" class="muted" aria-live="polite"></p><div id="changes-list"></div></details>
+<details class="summary" id="meals-attendance-panel"><summary>Meals And Attendance</summary>
+<p class="muted">Meals fit entirely within their windows and do not count as activities. Defaults apply to every convention day; overrides replace them for one day. Meal starts use 15-minute steps plus event-end boundaries.</p>
+<div class="bar"><label>Settings For <select id="rules-day"><option value="">Daily Defaults</option></select></label><label id="override-label" hidden><input type="checkbox" id="day-override"> Override Daily Defaults</label></div>
+<div id="time-fields">
+<div class="bar"><label>Start Rule <select id="start-mode"><option value="none">No Start Limit</option><option value="soft">Prefer To Start After</option><option value="hard">Do Not Suggest Before</option></select></label><label>Start Time <input id="start-time" type="time" value="09:00" disabled></label></div>
+<div class="bar"><label>Finish Rule <select id="finish-mode"><option value="none">No Cutoff</option><option value="soft">Prefer to Finish By</option><option value="hard">Do Not Suggest Past</option></select></label><label>Finish Time <input id="finish-time" type="time" value="00:00"></label></div>
+<p class="muted">00:00 means next-day midnight; times before 04:00 mean the following morning. Soft starts and finishes favor an extra activity, then prefer less time outside your attendance window. Hard boundaries block new suggestions and constrain meals. Start Time is inclusive: an activity may start exactly at that time. Existing registrations stay locked.</p>
+<div class="bar"><label><input type="checkbox" id="lunch-enabled"> Lunch</label><label>Window Start <input id="lunch-start" type="time" value="12:00"></label><label>Window End <input id="lunch-end" type="time" value="14:00"></label><label>Duration <input id="lunch-minutes" type="number" min="1" max="360" value="60" style="width:85px"> min</label></div>
+<div class="bar"><label><input type="checkbox" id="dinner-enabled"> Dinner</label><label>Window Start <input id="dinner-start" type="time" value="18:00"></label><label>Window End <input id="dinner-end" type="time" value="20:00"></label><label>Duration <input id="dinner-minutes" type="number" min="1" max="360" value="60" style="width:85px"> min</label></div>
+</div><p class="muted">Changes save and update suggestions when a field edit finishes. Include any meal travel time in its duration. Session gaps do not add padding around meals.</p></details><div id="priorities" class="bar"></div><div id="schedule-status" class="notice" role="status"></div><details class="summary" id="quality-panel"><summary>Schedule Quality And Improvement</summary><p>Live updates use a quick, limited search. Improve Schedule tries wider searches across the whole convention, with registered attendance locked. A better result follows the same planning rules; it does not prove the maximum. The first differing rule decides: meals, priorities, early-arrival priorities, fewer sessions above soft daily limits, less time above soft session-length limits, activity count, soft attendance limits, preferred visit durations, activity preferences, guest preferences, variant preferences, early visits, deadline tasks, then longer visits without a duration target. Lower-ranked measures may get worse; review the changes.</p><p>Quick searches use 5, 15, then 30 seconds. Custom Search keeps trying wider and varied alternatives until its budget expires or you stop it. Only completed passes are compared; your active plan changes only with Apply. Planning edits invalidate saved candidates and reset searches.</p><fieldset><legend>Custom Search</legend><div class="bar"><label>Hours <input id="search-hours" type="number" min="0" max="24" step="1" value="0" style="width:80px"></label><label>Minutes <input id="search-minutes" type="number" min="0" max="59" step="1" value="30" style="width:80px"></label><label>Seconds <input id="search-seconds" type="number" min="0" max="59" step="1" value="0" style="width:80px"></label><button id="improve-custom">Start Custom Search</button></div><p id="custom-search-error" class="error" role="alert" hidden></p><p class="muted">Up to 24 hours. Keep this PC awake and the planner running. Best completed results are saved locally for review after a restart; searches do not restart automatically. Each new custom run continues the exploration sequence, but restarts any unfinished pass.</p><p class="muted">Up to 8,192 alternatives are retained per step. This limits search width, not total PC memory use. A run may finish early when no alternatives were discarded by the search-width limit. More time does not prove the maximum.</p></fieldset><p id="quality-diagnostics" class="muted"></p><div class="bar"><button id="improve-start">Improve Schedule</button><button id="improve-cancel" hidden>Stop And Review</button><button id="improve-apply" class="primary" hidden>Apply Improved Schedule</button></div><p id="improve-status" role="status" aria-live="polite"></p><p id="improve-save" class="muted"></p><div id="improve-comparison"></div></details><p id="change-summary" class="muted" role="status"></p><button id="refresh-schedule" hidden>Refresh Schedule</button><div id="schedule-warnings"></div><div class="bar" id="catalog-filters"><input id="search" type="search" placeholder="Search titles, hosts, and locations…" aria-label="Search Events"><select id="type" aria-label="Event Type"><option value="">All Event Types</option></select><select id="age-filter" aria-label="Age Range"><option value="">All Age Ranges</option></select><select id="day" aria-label="Convention Day"><option value="">Full Convention</option></select><label><input id="registered" type="checkbox"> Registered Only</label><label><input id="hide-avoided" type="checkbox"> Hide Avoided</label><button id="reset-filters" type="button">Reset Filters</button></div><p id="result-count" class="muted" aria-live="polite"></p><section id="events" class="grid"></section><section id="registration-queue" hidden></section><footer>Experimental personal tool · America/Chicago · days begin at 4 AM<br>Registrations record bookings made elsewhere. This app does not purchase or cancel tickets.<br>Prototype limits: meal placement is sampled; sampled flexible visits; no advanced goal ranking or print layout yet. Review suggestions before relying on them.</footer></main>
+<dialog id="details" aria-labelledby="title">
+<div class="dialogbar modal-header"><h2 id="title" tabindex="-1"></h2><button id="close" aria-label="Close Details">Close</button></div>
+<div id="modal-content"><p id="session-snapshot" class="session-snapshot"></p><div class="waitlist-controls"><label><input type="checkbox" id="mark-capacity"> Mark At Capacity</label><label><input type="checkbox" id="my-waitlist"> I'm On The Waitlist</label><label>Waitlist Time Protection <select id="waitlist-protection"><option value="strict">Strict Reservation</option><option value="priority">Allow Priority Alternatives</option></select></label><p id="waitlist-session-note" class="muted"></p><p class="muted">Counts are an imported snapshot. Capacity overrides clear on import; personal waitlist records remain. Waitlist counts are displayed for reference. Exclude Sessions With Waitlists applies when enabled.</p></div><dl id="metadata" class="details"></dl><p id="session-status" class="pill"></p><a id="source-event" target="_blank" rel="noopener noreferrer">Check Session On Tabletop.Events</a><div class="bar"><button id="event-family-action" type="button" class="pref-control">Add To Family</button><span id="event-family-summary" class="muted"></span></div><div class="quick-avoid"><label><input type="checkbox" id="quick-avoid-session" class="pref-control"> Avoid This Session</label><p id="quick-avoid-session-note" class="muted"></p><label><input type="checkbox" id="quick-avoid-activity" class="pref-control"> Avoid This Activity</label><p id="quick-avoid-activity-note" class="muted"></p><label id="quick-avoid-family-label"><input type="checkbox" id="quick-avoid-family" class="pref-control"> Avoid This Family</label><p id="quick-avoid-family-note" class="muted"></p><p id="quick-avoid-source" class="notice"></p></div><details class="modal-section" id="modal-description" open><summary>Description<span class="section-preview" id="modal-description-preview"></span></summary><div id="description" class="description"></div></details><details class="modal-section" id="modal-other-sessions" open><summary>Other Sessions<span class="section-preview" id="modal-other-sessions-preview"></span></summary><p class="muted">Other occurrences in this activity group or confirmed family. Opening one does not change your schedule or registration.</p><div id="other-sessions"></div></details><details class="modal-section" id="modal-preferences"><summary>Activity Preferences<span class="section-preview" id="modal-preferences-preview"></span></summary><div id="activity-preference"></div><p id="activity-preference-note" class="muted"></p><label><input type="checkbox" id="priority"> Prioritize This Activity</label></details><details class="modal-section" id="modal-session-preferences"><summary>Convention Guest<span class="section-preview" id="session-preferences-preview"></span></summary><p class="muted">Mark a guest appearance without changing the game variant. Prefer Guest Sessions breaks ties before the preferred variant, after planning goals and activity preferences. Prioritize A Guest Session requests guest attendance even when fewer activities fit.</p><label for="session-scope">Apply To</label><select id="session-scope" class="pref-control"><option value="session">This Session Only</option><option value="title">All Sessions With This Listing Title</option></select><p id="session-scope-note" class="muted"></p><div id="session-affected"></div><label><input type="checkbox" id="session-guest" class="pref-control"> Convention Guest</label><button id="session-inherit" class="pref-control" type="button">Use Listing Guest Settings</button><div class="bar"><label>Guest Session Preference <select id="session-guest-policy" class="pref-control"><option value="">Use Family Default</option><option value="none">No Preference</option><option value="prefer">Prefer Guest Sessions</option><option value="prioritize">Prioritize A Guest Session</option></select></label></div><div id="session-family-controls" class="bar"><label>Family Guest Session Preference <select id="session-family-policy" class="pref-control"><option value="none">No Preference</option><option value="prefer">Prefer Guest Sessions</option><option value="prioritize">Prioritize A Guest Session</option></select></label><button id="session-edit-family" type="button" class="pref-control">Edit Family</button></div><p id="session-effective" class="muted"></p><p class="muted">A family priority requests any marked guest session. A session or listing priority requests that specific choice. No Preference removes its soft preference; clear a family priority at the family level. Avoid, hard limits, repeat rules and registrations still apply.</p></details><details class="modal-section" id="modal-tournament"><summary>Tournament<span id="tournament-preview" class="section-preview"></span></summary><label>Activity Classification <select id="activity-tournament" class="pref-control"><option value="">Use Family Setting</option><option value="true">Tournament</option><option value="false">Not A Tournament</option></select></label><p id="tournament-detail" class="muted"></p><p class="muted">This applies to every session in this activity group. Standalone Learn To Play can remain Not A Tournament in a mixed family. Combined Learn To Play And Tournament is tournament participation. Qualification and progression are not tracked; disabling avoidance does not establish eligibility for later rounds.</p></details><details class="modal-section" id="modal-group"><summary>Activity Group<span class="section-preview" id="modal-group-preview"></span></summary><p class="muted">Sessions in the same group count as one experience for priorities and repeat avoidance. Registration always stays attached to this specific session.</p><label for="activity-group">Existing Activity</label><select id="activity-group" style="width:100%"></select><div class="bar"><button id="apply-group">Assign to Activity</button></div><label for="new-group">New Activity Name</label><div class="bar"><input id="new-group" maxlength="160" placeholder="e.g. Lords of Waterdeep"><button id="create-group">Create and Assign</button></div></details><details class="modal-section" id="modal-visits"><summary>Participation And Visits<span class="section-preview" id="modal-visits-preview"></span></summary><p class="muted">These settings apply to this activity group. Source times remain the opening window. Visit costs and booking requirements may differ from the source listing; verify them with the organizer.</p>
+<div id="visit-controls"><label>Participation <select id="visit-mode"><option value="fixed">Fixed Session</option><option value="flexible">Flexible Visit</option><option value="deadline">Deadline / Reminder</option></select></label>
+<div id="deadline-controls" hidden><div class="bar"><label>Behavior <select id="deadline-behavior"><option value="reminder">Reminder Only</option><option value="task">Reserve Time Before Deadline</option></select></label></div><div class="bar"><label>Reminder Time (Optional Override) <input id="deadline-reminder" type="time"></label><label>Deadline Time (Optional Override) <input id="deadline-cutoff" type="time"></label></div><p id="deadline-defaults" class="muted"></p><div class="bar"><label>Earliest Start (Optional Override) <input id="deadline-earliest" type="time"></label><label>Task Duration <input id="deadline-duration" type="number" min="1" max="480" required value="15" style="width:85px"> min</label></div><p class="muted">Blank times follow this session’s imported times: reminder and earliest start use the opening; deadline uses the end. Overrides apply to each occurrence’s convention day. Times before 04:00 mean the following morning. Clear an override to follow future imports again.</p><p class="muted">Reminders are visible schedule markers, not notifications or attendance. Tasks must finish by the deadline, use the convention session buffer, and do not count toward Most Activities. Prioritized tasks compete with other priorities; other tasks fit available space. Reminder Only does not request attendance, even when the activity is prioritized.</p></div>
+<div id="flexible-controls">
+<div class="bar"><label>Timing <select id="visit-timing"><option value="best">Best Fit</option><option value="early">Prefer Early Arrival</option><option value="early_priority">Prioritize Early Arrival</option><option value="fill">Fill Free Time</option></select></label><label>Preferred Duration (Optional) <input id="visit-duration" placeholder="No Target" type="number" min="1" max="480" value="30" style="width:80px"> min</label></div>
+<div class="bar"><label>Arrive Within <input id="visit-arrival" type="number" min="0" max="480" step="1" value="30" style="width:85px"> min of opening</label></div><fieldset class="visit-buffer-group"><legend>Session Buffer</legend><div class="bar"><label>Buffer Rule <select id="visit-buffer-mode"><option value="default">Use Convention Default</option><option value="custom">Custom Buffer</option></select></label><label>Buffer Minutes <input id="visit-buffer" type="number" min="0" max="180" step="1" value="0" style="width:85px"></label></div><p class="muted">The rule and minutes work together. Custom Buffer replaces the convention gap before and after this visit.</p></fieldset><p class="muted">Preferred Duration is how long you would like to stay. Leave it blank to favor a longer visit only when all other planning rules tie. Leave Maximum Length blank to allow attendance up to closing, subject to other commitments and buffers. The planner may shorten a visit to fit more activities, but never below a minimum you set or above Maximum Length. A blank minimum allows any positive duration (at least one minute). Every visit must fit inside the opening hours. Arrive Within controls when you start, not when you finish.</p><p class="muted">Prioritize Early Arrival favors starting within this window before fitting extra activities, after meals and activity priorities. Zero means arrive at opening. Custom buffer applies before and after this visit; zero still forbids overlaps. Between two custom-buffer visits, the larger buffer applies.</p><div class="bar"><label>Minimum Length (Optional) <input id="visit-minimum" type="number" min="1" max="480" placeholder="None" style="width:90px"> min</label><label>Maximum Length (Optional) <input id="visit-maximum" placeholder="Until Closing" type="number" min="1" max="480" value="60" style="width:80px"> min</label></div>
+<p class="muted">Prefer Early Arrival breaks ties after requirements, activity count, attendance limits and preferences. Fill Free Time adds multiple visits between planned items, using the minimum/maximum lengths without raising Most Activities. It respects preferred start and finish times, too.</p>
+<strong>Required Days</strong><div id="visit-days" class="bar"></div><p class="muted">Request one visit on each checked day. Prioritize This Activity without selected days requests one visit anywhere in the convention. Prioritized visits use Preferred Duration with your minimum and maximum limits. Extra visits may repeat even with Avoid Repeats.</p></div></div>
+</details><details class="modal-section" id="modal-availability"><summary>Availability Settings<span class="section-preview" id="modal-availability-preview"></span></summary><p id="availability-detail" class="muted"></p><div class="bar"><label>Availability Rule <select id="availability-mode"><option value="imported">Use Imported Counts</option><option value="no_registration">No Registration Required</option><option value="full">Mark At Capacity</option></select></label></div><p class="muted">This rule applies to this session only. Mark At Capacity clears on a successful import; No Registration Required survives imports. Select No Registration Required only after confirming you can attend without a ticket (for example, shopping rather than selling). Flexible Visit alone does not bypass ticket limits.</p></details><div id="visit-registration" hidden><h2>Recorded Visit Interval</h2><p class="muted">One recorded visit per imported opening in this prototype. Select a suggested visit to prefill its interval, or enter a start in America/Chicago and a duration. This locks attendance, not the full opening window.</p><label>Visit Start <input id="visit-start" type="datetime-local"></label><label>Recorded Length <input id="visit-lock-minutes" type="number" min="1" value="30" style="width:80px"> min</label></div>
+</div><div class="modal-footer"><div id="warning" class="notice" role="status"></div><p id="detail-error" class="notice" role="alert"></p><button id="registration" class="primary">Record Registration</button><p class="muted">Records a booking made elsewhere. This does not book or cancel a ticket.</p></div></dialog>
+<dialog id="family-picker" aria-labelledby="family-picker-title"><div class="dialogbar"><h2 id="family-picker-title">Add To Family</h2><button id="family-picker-close">Cancel</button></div><p id="family-picker-source"></p><label>Destination Family <select id="family-picker-target"><option value="">Create A New Family</option></select></label><p class="muted">Opens a draft with this entire activity group selected. Review its variant and other members before saving. This does not merge or rename imported sessions.</p><button id="family-picker-review" class="primary">Review Family Draft</button></dialog><dialog id="families-dialog" aria-labelledby="families-title"><div class="dialogbar"><h2 id="families-title">Review Related Activities</h2><button id="families-close">Close</button></div>
+<p class="muted">This review uses the whole imported catalog, regardless of your event filters. Matches are suggestions, not proof. Nothing is grouped until you save a family.</p>
+<details id="family-overview-panel" open><summary>All Families And Mappings</summary><label>Search Saved Families <input id="family-overview-search" type="search" placeholder="Search families, variants or mapped groups…"></label><p id="family-overview-count" class="muted"></p><div id="family-overview"></div></details>
+<div id="family-error" class="error" role="alert" hidden></div><div class="bar"><input id="match-search" type="search" placeholder="Search related titles…" aria-label="Search Related Activities"><label><input id="possible-matches" type="checkbox"> Show Possible Matches</label><button id="restore-matches">Restore Dismissed Suggestions</button></div><p id="match-count" class="muted" aria-live="polite"></p><div id="match-list"></div><details id="different-games-panel" class="modal-section"><summary>Different Games Decisions</summary><p class="muted">These pairs stay hidden from suggestions until you reverse the decision. Restore Dismissed Suggestions does not clear them. Decisions follow activity IDs across refreshed imports; new activities need review. Manual family editing remains available.</p><p id="different-games-count"></p><div id="different-games-list"></div></details>
+<hr><div class="bar"><label>Saved Family <select id="family-select"><option value="">Choose A Family</option></select></label><button id="new-family">Create Family Manually</button><button id="family-undo">Undo</button></div>
+<section id="family-editor" hidden><h2 id="family-editor-heading">Family Draft</h2><p class="muted">Changes below are a draft. Save Family recalculates the schedule as one undoable edit. Original groups, preferences, session details and bookings stay intact.</p><div class="bar"><label>Family Name <input id="family-name" maxlength="160" required></label><label>Base Game BGG ID (Optional) <input id="family-bgg" class="bgg-id" inputmode="numeric" pattern="[0-9]+" maxlength="12" placeholder="Numeric ID"><span id="family-bgg-link"></span></label><label>Repeat Rule <select id="family-repeat"><option value="default">Use Convention Repeat Rule</option><option value="family">One Session Per Family</option><option value="variant">One Session Per Variant</option></select></label><label><input id="family-priority" type="checkbox"> Prioritize This Family</label></div><p class="muted">Family priority requests any variant. Required variants request those versions specifically. Existing activity priorities still apply. Registered sessions remain locked even when they exceed a repeat rule.</p>
+<label><input type="checkbox" id="family-tournament"> Tournament</label><p class="muted">Marks the family as tournament participation. Individual activity classifications below override this label, so standalone teaching sessions can stay eligible. This does not model qualification or round advancement.</p><div class="bar"><label>Guest Session Preference <select id="family-guest-policy"><option value="none">No Preference</option><option value="prefer">Prefer Guest Sessions</option><option value="prioritize">Prioritize A Guest Session</option></select></label></div><p class="muted">Applies to sessions marked Convention Guest below. Default: Prefer Guest Sessions. Guest preference wins before preferred variant; priority requests one guest attendance. Individual sessions may override the preference. Changes apply with Save Family.</p><details id="family-add-panel" class="modal-section" open><summary>Add Activities</summary><p class="muted">Search the entire imported catalog by activity or original listing title, independent of your event filters. Check activities to add them to this draft; nothing changes until Save Family.</p><label>Search All Activities <input id="family-group-search" type="search" placeholder="e.g. blood clocktower"></label><p id="family-candidate-count" class="muted"></p><div id="family-candidates"></div><button id="family-more" type="button">Show More Activities</button></details><details id="family-selected-panel" class="modal-section" open><summary>Selected Activities</summary><p id="family-member-count" class="muted"></p><div id="family-members"></div></details><details id="family-membership-preview" class="modal-section" open><summary>Membership Preview</summary><p id="family-preview-count" role="status"></p><div id="family-preview-rows"></div><p class="muted">Original listing details and registrations stay attached to their sessions. Saving updates the schedule as one undoable change.</p></details><div class="bar"><label>Preferred Variant <select id="family-preferred"><option value="">No Preference</option></select></label></div><p class="muted">A preferred variant breaks ties after planning goals and activity preferences. Use required variants for versions you do not want to miss. Give equivalent listings the same variant name.</p><h3>Variant BGG References</h3><p class="muted">Enter a separate BGG ID for an expansion or edition when it has its own page. Leave it blank if there is no separate page. These are reference links only; they do not verify equivalence or change scheduling.</p><div id="variant-bgg-fields"></div><strong>Required Variants</strong><div id="family-required" class="bar"></div><div class="bar"><button id="save-family" class="primary">Save Family</button><button id="delete-family">Remove Family</button></div></section></dialog>
+<dialog id="tournaments-dialog" aria-labelledby="tournaments-title"><div class="dialogbar"><h2 id="tournaments-title">Review Tournaments</h2><button id="tournaments-close">Close</button></div><p class="muted">Review imported evidence across the whole catalog. Suggestions do not change labels until you apply them. Standalone teaching stays eligible; combined teaching and tournament participation is classified as a tournament.</p><div class="bar"><label>Search Tournament Review <input type="search" id="tournament-search"></label><label><input type="checkbox" id="tournament-possible"> Show Possible Matches</label><label><input type="checkbox" id="tournament-reviewed" checked> Show Reviewed Activities</label></div><div class="bar"><button id="tournament-select">Select Suggested Labels</button><button id="tournament-clear">Clear Selections</button><button id="tournament-apply" class="primary">Apply Selected Labels</button><button id="tournament-undo">Undo</button></div><p id="tournament-count" role="status"></p><p id="tournament-review-error" class="error" hidden></p><div id="tournament-list"></div></dialog>
+<dialog id="catalog-dialog" aria-labelledby="catalog-title"><form id="catalog-form">
+<h2 id="catalog-title">Import From Tabletop.Events</h2>
+<label>Convention URL or Slug <input required id="catalog-edition" style="width:100%" placeholder="https://tabletop.events/conventions/…"></label>
+<p class="muted">Download a dated snapshot of the published schedule. A successful import clears manual capacity overrides and updates suggestions.</p>
+<div class="bar"><button class="primary" type="submit">Import Catalog</button><button id="catalog-cancel" type="button">Cancel</button></div>
+</form></dialog>
+<dialog id="plan-dialog" aria-labelledby="plan-dialog-title"><h2 id="plan-dialog-title">New Plan</h2><p id="plan-source" class="muted"></p><p id="plan-help"></p><label>Plan Name <input id="plan-name" maxlength="100" required autocomplete="off" style="width:100%"></label><p id="plan-error" class="error" role="alert" hidden></p><div class="bar"><button id="plan-save" class="primary">Create Plan</button><button id="plan-cancel">Cancel</button></div><p class="muted">Saved on this PC. These are separate copies: later imports and setup changes apply only to the plan you edit. This is not a private user account.</p></dialog><script>
+const $=id=>document.getElementById(id);
+// Layout belongs to this browser, independently of saved planning choices and Undo.
+function rememberSectionState(section){
+ const key='convention-planner:section:'+section.id;
+ try{
+  const saved=localStorage.getItem(key);
+  if(saved==='open'||saved==='closed')section.open=saved==='open';
+ }catch{} // Storage may be unavailable; the disclosure still works normally.
+ section.addEventListener('toggle',()=>{
+  try{localStorage.setItem(key,section.open?'open':'closed')}catch{}
+ });
+}
+for(const section of document.querySelectorAll('.preference-section, .modal-section, #preferences-panel, #meals-attendance-panel, #session-rules-panel'))rememberSectionState(section);
+
+let state={events:[],groups:[]},selected=null,selectedVisit=null,busy=false,view=document.getElementById('tour')?'schedule':'catalog';
+const format=(s,opts)=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',...opts}).format(new Date(s));
+const time=s=>format(s,{hour:'numeric',minute:'2-digit'});
+const date=s=>format(s+'T12:00:00-06:00',{weekday:'long',month:'short',day:'numeric'});
+const typeName=type=>type;
+const preferenceLevels=[['avoid','Avoid'],['prefer_less','Prefer Less'],['neutral','Neutral'],['prefer','Prefer'],['strongly_prefer','Strongly Prefer']];
+function inheritedLevels(group){return [...new Set(state.events.filter(e=>e.group_id===group).map(e=>e.inherited_preference_level||'neutral'))]}
+function inheritedLevel(group){
+ const levels=inheritedLevels(group);
+ return levels.length===1?levels[0]:'neutral';
+}
+function preferenceSlider(root,value,{label,inherit=false,inherited='neutral',mixed=false,unavailable=false,inheritLabel='Use Type And Age Preferences',focusKey,onCommit}){
+ root.replaceChildren();root.className='preference-slider';
+ let initial=value||inherited,keyboard=false;
+ const output=node('strong'),warning=node('span','','slider-exclusion'),status=node('div','','slider-status');status.append(output,warning);
+ const range=document.createElement('input');range.type='range';range.min=0;range.max=4;range.step=1;range.value=preferenceLevels.findIndex(([key])=>key===initial);range.className='pref-control';range.dataset.focusKey=focusKey;range.setAttribute('aria-label',label);
+ const labels=node('div','','slider-labels');
+ const ticks=preferenceLevels.map(([key,text])=>{const tick=node('span',text,key==='avoid'?'avoid-label':'');labels.append(tick);return tick});
+ function display(){
+  const [key,text]=preferenceLevels[Number(range.value)];output.textContent=inherit&&!value&&mixed?'Varies By Session':text;warning.textContent=key==='avoid'?'Excluded From Suggestions':'';
+  root.classList.toggle('is-avoid',key==='avoid');range.setAttribute('aria-valuetext',output.textContent);
+  ticks.forEach((tick,index)=>tick.classList.toggle('selected',index===Number(range.value)&&!(inherit&&!value&&mixed)));
+ }
+ function commit(){const key=preferenceLevels[Number(range.value)][0];if(key!==initial&&!range.disabled)onCommit(key)}
+ if(inherit){
+  const box=document.createElement('input');box.type='checkbox';box.checked=!value;box.className='pref-control';box.dataset.unavailable=String(unavailable);box.dataset.focusKey=focusKey+'-inherit';
+  const text=node('label','','slider-inheritance');text.append(box,document.createTextNode(' '+inheritLabel));root.append(text);
+  box.onchange=()=>onCommit(box.checked?null:preferenceLevels[Number(range.value)][0]);
+ }
+ range.dataset.unavailable=String(unavailable||(inherit&&!value));range.disabled=busy||range.dataset.unavailable==='true';
+ range.oninput=display;
+ // Native ranges fire change once on pointer release. Keyboard repeats are
+ // grouped until keyup so one completed adjustment creates one history item.
+ range.onkeydown=e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'].includes(e.key))keyboard=true};
+ range.onchange=()=>{if(!keyboard)commit()};
+ range.onkeyup=()=>{if(keyboard){keyboard=false;commit()}};
+ range.onblur=()=>{if(keyboard){keyboard=false;commit()}};
+ range.onpointercancel=()=>{range.value=preferenceLevels.findIndex(([key])=>key===initial);display()};
+ root.append(status,range,labels);display();
+}
+const groupFor=e=>state.groups.find(g=>g.id===e.group_id);
+function node(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+function overlaps(e){const interval=x=>state.visit_locks?.[x.source_id||x.id]||x,a=interval(e);return state.events.filter(o=>o.id!==(e.source_id||e.id)&&o.registered&&e.registered&&new Date(interval(o).start)<new Date(a.end)&&new Date(a.start)<new Date(interval(o).end))}
+function error(text){$('error').textContent=text;$('error').hidden=!text}
+function setBusy(value){
+ busy=value;if(typeof waitlistBusy==='function')waitlistBusy(value);if(typeof sessionLimitsBusy==='function')sessionLimitsBusy(value);if(typeof plansBusy==='function')plansBusy(value);
+ for(const id of ['import-api','import','gap','avoid','favor-guest-sessions','priority','registration','apply-group','create-group','activity-group','new-group','availability-mode'])$(id).disabled=value;
+ if(typeof familyBusy==='function')familyBusy(value);
+ if(typeof tournamentBusy==='function')tournamentBusy(value);
+ $('review-families').disabled=value;$('view-families').disabled=value;
+ document.querySelectorAll('.priority-chip, .session-open, .slot-alternatives button, #registration-queue button').forEach(b=>b.disabled=value);
+ document.querySelectorAll('#time-fields input,#time-fields select').forEach(e=>e.disabled=value||!!($('rules-day').value&&!$('day-override').checked)||(e.id==='start-time'&&$('start-mode').value==='none')||(e.id==='finish-time'&&$('finish-mode').value==='none')||(['lunch','dinner'].some(meal=>e.id.startsWith(meal+'-')&&e.id!==meal+'-enabled'&&!$(meal+'-enabled').checked)));
+ $('rules-day').disabled=value;$('day-override').disabled=value;
+ const deadlineMode=$('visit-mode').value==='deadline';
+ $('deadline-controls').hidden=!deadlineMode;$('flexible-controls').hidden=deadlineMode;
+ document.querySelectorAll('#flexible-controls input,#flexible-controls select').forEach(e=>e.disabled=value||$('visit-mode').value!=='flexible'||(e.id==='visit-arrival'&&$('visit-timing').value!=='early_priority')||(e.id==='visit-buffer'&&$('visit-buffer-mode').value!=='custom'));
+ $('visit-mode').disabled=value;
+ document.querySelectorAll('#deadline-controls input,#deadline-controls select').forEach(e=>e.disabled=value||!deadlineMode||(['deadline-earliest','deadline-duration'].includes(e.id)&&$('deadline-behavior').value!=='task'));
+ const selectedEvent=state?.events.find(e=>e.id===selected);
+ if(selectedEvent&&!selectedEvent.registered&&state.visit_configs?.[selectedEvent.group_id]?.mode==='deadline')$('registration').disabled=true;
+ $('visit-start').disabled=value;$('visit-lock-minutes').disabled=value;
+ document.querySelectorAll('.pref-control').forEach(e=>e.disabled=value||e.dataset.unavailable==='true');
+ if(!$('preference-activity').value){$('group-level').disabled=true;$('group-priority').disabled=true}
+ $('undo').disabled=value||!state.undo_count;
+ $('undo-description').textContent=state.undo_count?'Undo: '+state.undo_label+' · '+state.undo_count+' saved changes':'No changes to undo in this app session.';
+ $('events').setAttribute('aria-busy',String(value));
+ if(value)$('schedule-status').textContent='Updating… Your previous schedule is shown until calculation finishes.';
+}
+async function request(path,payload){
+ const headers={'X-Plan-ID':state.plan_id||''};
+ const options=payload?{method:'POST',headers:{...headers,'Content-Type':'application/json','X-Prototype-Token':'__TOKEN__'},body:JSON.stringify({...payload,plan_id:state.plan_id})}:{headers};
+ const response=await fetch(path,options),data=await response.json();if(!response.ok)throw new Error(data.error||'Request failed.');return data;
+}
+async function mutate(path,payload,after){
+ if(busy)return;
+ const focusKey=document.activeElement?.dataset?.focusKey;
+ const previous=state, oldIds=new Set(state.schedule?.ids||[]);
+ setBusy(true);error('');$('detail-error').textContent='';
+ try{
+  const data=await request(path,{...payload,revision:state.revision});
+  update(data);
+  const newIds=new Set(data.schedule?.ids||[]), added=[...newIds].filter(id=>!oldIds.has(id)), removed=[...oldIds].filter(id=>!newIds.has(id));
+  const names=(ids,events)=>ids.map(id=>events.find(e=>e.id===id)?.title||id).join(', ');
+  const reason={'/api/favor-guest-sessions':'Guest ranking changed','/api/swap-session':'Session swapped','/api/improve-apply':'Improved schedule applied','/api/quick-avoid':'Avoid choices changed','/api/different-games':'Different Games decision changed','/api/tournaments':'Tournament labels and avoidance changed','/api/session-rule':'Convention guest preferences changed','/api/family':'Activity family changed','/api/dismiss-match':'Match suggestions reviewed','/api/availability':'Session availability rule changed','/api/import-api':'Imported convention catalog','/api/import':'Imported CSV','/api/register':'Registration changed','/api/group':'Activity group changed','/api/priority':'Priority changed','/api/settings':'Planning settings changed','/api/preference':'Activity preferences changed','/api/type-label':'Event type label changed','/api/visit':'Participation settings changed','/api/time-rules':'Meals and attendance changed','/api/undo':'Previous choices and schedule restored'}[path];
+  $('change-summary').textContent=reason+'. '+(added.length||removed.length?`${added.length} added, ${removed.length} removed.`:'Scheduled sessions unchanged.');
+  $('change-summary').title=(added.length?'Added: '+names(added,data.events)+'. ':'')+(removed.length?'Removed: '+names(removed,previous.events):'');
+  if(path==='/api/swap-session'){
+   const guestChange=guestSwapNote(payload.from_id,payload.to_id);
+   if(guestChange)$('change-summary').textContent+=' '+guestChange;
+  }
+  if(data.schedule?.meals)$('change-summary').textContent+=' '+data.schedule.meals.length+' meals placed.';
+  if(data.schedule?.visits)$('change-summary').textContent+=' '+data.schedule.visits.length+' visits placed.';
+  if(data.schedule?.tasks)$('change-summary').textContent+=' '+data.schedule.tasks.length+' tasks and '+(data.schedule.reminders||[]).length+' reminders.';
+  if(after)after();
+ }catch(e){update(previous);if($('details').open&&state.events.some(x=>x.id===selected))show(selected);error(e.message);$('detail-error').textContent=e.message}
+ finally{setBusy(false);render();if(focusKey&&document.activeElement===document.body){const target=[...document.querySelectorAll('[data-focus-key]')].find(e=>e.dataset.focusKey===focusKey);if(target&&!target.disabled)target.focus()}}
+}
+function update(data){
+ state=data;
+ $('favor-guest-sessions').checked=data.favor_guest_sessions!==false;
+ if(typeof waitlistsRefresh==='function')waitlistsRefresh();if(typeof preferenceChangesRefresh==='function')preferenceChangesRefresh();if(typeof sessionLimitsRefresh==='function')sessionLimitsRefresh();if(typeof plansRefresh==='function')plansRefresh();if(typeof refreshImprovement==='function')refreshImprovement();if(typeof tournamentRefresh==='function')tournamentRefresh();if(typeof familyRefresh==='function')familyRefresh();renderRules();renderPreferences();if(data.schedule){$('gap').value=data.schedule.gap_minutes;$('avoid').checked=data.schedule.avoid_repeats}else{$('gap').value=15;$('avoid').checked=true}const oldType=$('type').value,oldDay=$('day').value,oldAge=$('age-filter').value;
+ $('type').replaceChildren(new Option('All Event Types',''),...[...new Set(state.events.map(e=>e.type))].sort().map(t=>new Option(typeName(t),t)));
+ $('day').replaceChildren(new Option('Full Convention',''),...[...new Set(state.events.map(e=>e.day))].sort().map(d=>new Option(date(d),d)));
+ $('age-filter').replaceChildren(new Option('All Age Ranges',''),...[...new Set(state.events.map(e=>e.age_range||''))].sort().map(age=>new Option(age||'Not Supplied',JSON.stringify(age))));
+ $('age-filter').value=[...$('age-filter').options].some(o=>o.value===oldAge)?oldAge:'';
+ $('type').value=oldType;$('day').value=oldDay;
+ $('edition').textContent=state.edition?state.edition+' · Last imported '+format(state.imported_at,{dateStyle:'medium',timeStyle:'short'}):'Import an export to begin.';
+ $('availability-snapshot').textContent=state.imported_at?(state.catalog_source==='api'?'API catalog imported ':'CSV imported ')+format(state.imported_at,{dateStyle:'medium',timeStyle:'short'})+'. Counts can change. Sessions with unknown availability remain eligible.':'';
+ $('priorities').replaceChildren();
+ for(const g of state.groups.filter(g=>g.priority)){const b=node('button','★ '+g.name+' ×','priority-chip');b.setAttribute('aria-label','Remove Priority: '+g.name);b.onclick=()=>mutate('/api/priority',{group_id:g.id,priority:false});$('priorities').append(b)}
+ render();
+}
+function availabilityLabel(e){
+ if(e.waitlist_excluded&&!e.registered)return 'Excluded — Sessions With Waitlists';
+ if(e.availability==='no_registration')return 'No Registration Required';
+ if(e.availability==='full')return (e.availability_mode==='full'?'Marked At Capacity · ':'Full · ')+(e.registered?'Registration Locked':'Excluded From Suggestions');
+ if(e.availability==='available')return 'Seats Available: '+e.seats_available+(e.availability_source==='CSV Estimate'?' (CSV Estimate)':'');
+ return 'Availability Unknown';
+}
+$('favor-guest-sessions').onchange=()=>mutate('/api/favor-guest-sessions',{enabled:$('favor-guest-sessions').checked});
+function guestSwapNote(sourceId, targetId){
+ if(state.favor_guest_sessions!==false)return '';
+ const source=state.events.find(e=>e.id===sourceId), target=state.events.find(e=>e.id===targetId);
+ if(!source||!target||source.convention_guest===target.convention_guest)return '';
+ return source.convention_guest
+  ? 'Guest session → ordinary session. Same planning score.'
+  : 'Ordinary session → guest session. Same planning score.';
+}
+function settingsChanged(){return !!state.schedule&&(Number($('gap').value)!==state.schedule.gap_minutes||$('avoid').checked!==state.schedule.avoid_repeats)}
+function appendAlternatives(parent, session, ids, review=null){
+ if(!ids)return;
+ const details=node('details','','slot-alternatives');
+ const summary=node('summary','View Alternatives ('+ids.length+')');
+ summary.setAttribute('aria-label','View Alternatives ('+ids.length+') for '+session.title);
+ details.append(summary);
+ // Most lists stay closed. Build the ticket and location details on first open.
+ details.addEventListener('toggle',()=>{
+  if(!details.open||details.childElementCount>1)return;
+  if(!ids.length){
+   details.append(node('p','No other eligible fixed session fits between these neighbors with the same planning score.','muted'));
+   return;
+  }
+  details.append(node('p',review?'Choose a session for this proposal. Apply Improved Schedule saves your choice.':'Swap this session in your schedule. Undo restores your previous choice.','muted'));
+  const list=node('ul','');
+  for(const id of ids){
+   const option=state.events.find(e=>e.id===id);if(!option)continue;
+   const row=node('li','');
+   row.append(node('strong',option.title),node('small',format(option.start,{weekday:'short',month:'short',day:'numeric'})+' · '+time(option.start)+'–'+time(option.end)));
+   row.append(node('small',(option.location||'Location not supplied')+' · '+(option.availability==='no_registration'?'No registration required':('Tickets available '+(option.seats_available??'unknown')+' · '+(option.availability_source||'Unknown')))));
+   const guestChange=guestSwapNote(session.id,option.id);
+   if(guestChange)row.append(node('small',guestChange));
+   const button=node('button',review?'Use In Proposal':'Swap Session');button.type='button';
+   button.setAttribute('aria-label',button.textContent+' · '+option.title);
+   button.disabled=busy||improvementSending;
+   button.onclick=()=>review?improvementCommand('swap',{from_id:session.id,to_id:id,review_id:review.review_id}):mutate('/api/swap-session',{from_id:session.id,to_id:id},refreshImprovement);
+   row.append(button);list.append(row);
+  }
+  details.append(list);
+ });
+ parent.append(details);
+}
+function render(){
+ const plan=state.schedule,stale=state.schedule_stale||(!busy&&settingsChanged()),registered=state.events.filter(e=>e.registered);
+ if(busy)setBusy(true);if(typeof renderImprovement==='function')renderImprovement();
+ $('catalog-view').setAttribute('aria-pressed',view==='catalog');$('schedule-view').setAttribute('aria-pressed',view==='schedule');
+ $('summary').textContent=state.events.length?`${state.events.filter(e=>e.present).length} imported events · ${registered.length} recorded registrations · ${state.groups.length} activity groups`:'Import your export to begin.';
+ $('schedule-status').textContent=plan?(stale?'Schedule Out Of Date — select Refresh Schedule to apply the updated planning rules.':`${plan.incomplete?'Needs Attention · ':''}${plan.activity_count} scheduled activities${plan.waitlist_holds?.length?' · '+plan.waitlist_holds.length+' tentative waitlist reservation'+(plan.waitlist_holds.length===1?'':'s'):''} · ${(plan.meals||[]).length} meals · ${(plan.visits||[]).length} visits · ${(plan.tasks||[]).length} tasks · ${(plan.reminders||[]).length} reminders · ${plan.priority_count}/${plan.priority_total} priorities met · Best Found · Maximum Not Proven`):'Import an export to generate your first schedule automatically.';
+ if(busy)$('schedule-status').textContent='Updating… Your previous schedule is shown until calculation finishes.';
+ $('schedule-warnings').replaceChildren();
+ if(plan&&!stale){
+  for(const warning of plan.unmet_early||[])$('schedule-warnings').append(node('p',warning.message,'warning-box'));
+  for(const warning of plan.unmet_meals||[])$('schedule-warnings').append(node('p',warning.message,'warning-box'));
+  for(const warning of plan.warnings)$('schedule-warnings').append(node('p',warning.message,'warning-box'));
+  for(const id of plan.unmet){const name=plan.priority_names?.[id]||state.groups.find(g=>g.id===id)?.name||'Unknown activity';$('schedule-warnings').append(node('p','Unmet Priority — '+name+': '+plan.reasons[id],'warning-box'))}
+ }
+ const root=$('events');root.replaceChildren();
+ $('registration-view').setAttribute('aria-pressed',view==='registration');$('registration-queue').hidden=view!=='registration';$('catalog-filters').hidden=view==='registration';root.hidden=view==='registration';$('result-count').hidden=view==='registration';
+ if(view==='registration'){renderRegistrationQueue(stale);return}
+ if(view==='schedule'&&(!plan||stale)){root.append(node('div',stale?'Your previous schedule is out of date. Select Refresh Schedule; your preferences and confirmed registrations stay intact.':'Import an export to see your suggested itinerary.','empty'));$('result-count').textContent='';return}
+ const query=$('search').value.toLowerCase();
+ const matching=[...state.events,...(view==='schedule'?[...(plan.visits||[]),...(plan.tasks||[]),...(plan.reminders||[])]:[]),...(view==='schedule'?(plan.meals||[]).map(e=>({...e,type:'Meal',location:'Protected break',host:'',duration:(new Date(e.end)-new Date(e.start))/60000})):[])].sort((a,b)=>new Date(a.start)-new Date(b.start)).filter(e=>(view==='schedule'?(e.meal||e.visit||e.deadline_task||e.reminder||e.waitlist_active||plan.ids.includes(e.id)):(e.present||e.registered||e.waitlisted))&&(!$('registered').checked||e.registered)&&(!$('type').value||e.type===$('type').value)&&(!$('age-filter').value||(!e.meal&&JSON.stringify(e.age_range||'')===$('age-filter').value))&&(!$('day').value||e.day===$('day').value)&&[e.title,e.host,e.location,typeName(e.type),groupFor(e)?.name].join(' ').toLowerCase().includes(query));
+ const hideAvoided=$('hide-avoided').checked;
+ const rows=matching.filter(e=>!hideAvoided||!e.excluded||e.registered||e.waitlisted);
+ const hiddenCount=matching.length-rows.length;
+ $('result-count').textContent=rows.length+' matching '+(view==='schedule'?'itinerary items':'catalog events')+(hideAvoided?' · '+hiddenCount+' '+(hiddenCount===1?'event hidden':'events hidden')+' by Avoid preferences':'');
+ if(!rows.length){root.append(node('div',state.events.length?'No events match these filters.':'Choose Import CSV to load your convention.','empty'));return}
+ for(const d of [...new Set(rows.map(e=>e.day))].sort()){
+  const section=node('section','','day');section.append(node('h2',date(d)));
+  for(const e of rows.filter(e=>e.day===d)){
+   const g=groupFor(e.visit?{group_id:e.original_group}:e),button=node(e.meal?'article':'button','','event'+(e.waitlist_active?' waitlisted':'')+(e.registered?' registered':'')+(overlaps(e).length?' conflict':''));
+   const endDay=format(e.end,{year:'numeric',month:'2-digit',day:'2-digit'}),startDay=format(e.start,{year:'numeric',month:'2-digit',day:'2-digit'});
+   button.append(node('strong',e.title),node('small',e.reminder?time(e.start)+' · Deadline '+time(e.deadline):time(e.start)+' – '+time(e.end)+(endDay!==startDay?' · ends '+format(e.end,{month:'short',day:'numeric'}):'')),node('small',e.location||'Location not supplied'),node('small',typeName(e.type)));
+   if(!e.meal)button.append(node('div','Activity: '+(g?.name||e.title),'group-label'));
+   if(e.session_preference_label&&e.convention_guest)button.append(node('small','Convention Guest · '+e.session_preference_label));
+   if(e.excluded&&e.convention_guest)button.append(node('span','Excluded From Suggestions','notice'));
+   if(e.family_name)button.append(node('small','Family: '+e.family_name+' · Variant: '+e.variant));
+   if(!e.meal&&e.preference_label&&e.preference_level!=='neutral')button.append(node('span',e.preference_label+(e.excluded?' · Excluded From Suggestions':''),'notice'));
+   if(!e.meal&&!e.reminder){button.append(node('small',availabilityLabel(e),'availability-label'));if(typeof snapshotLabel==='function')button.append(node('small',snapshotLabel(e)))}
+   if(!e.meal)button.append(node('small','Age Range: '+(e.age_range||'Not Supplied')));
+   const badges=node('span','','card-status');
+   if(e.tournament)badges.append(node('span',e.tournament_excluded?'Tournament · Excluded From Suggestions':'Tournament','pill'));
+   if(e.tournament&&e.registered)button.append(node('small','Recorded registration remains locked.'));
+   if(e.reminder)badges.append(node('span','Reminder · No Time Reserved','pill'));
+   if(e.deadline_task)badges.append(node('span','Reserved Task · Deadline '+time(e.deadline),'pill'));
+   if(e.visit)badges.append(node('span',e.extra?'Extra Visit · Free Time':'Planned Visit','pill'));
+   if(e.registered)badges.append(node('span','Registered · Locked','pill'));
+   else if(e.waitlist_active)badges.append(node('span','Waitlisted — Not Confirmed'+(e.waitlist_mode==='strict'?' · Time Reserved':' · Priority Alternatives Allowed'),'pill'));
+   else if(e.meal)badges.append(node('span','Protected Meal','pill'));
+   else if(view==='schedule'&&!e.reminder)badges.append(node('span','Suggested','pill'));
+   if(g?.priority&&!e.reminder)badges.append(node('span','★ Prioritized Activity','pill'));
+   if(e.session_prioritized)badges.append(node('span','Prioritized Guest Session','pill'));
+   button.append(badges);
+   if(!e.present)button.append(node('span','Missing from latest export — booking retained','notice'));
+   if(overlaps(e).length)button.append(node('span','Overlaps another registration','notice'));
+   if(!e.meal)button.onclick=()=>show(e.source_id||e.id,(e.visit||e.deadline_task)?e.id:null);section.append(button);
+   if(view==='schedule')appendAlternatives(section,e,state.alternatives?.[e.id]);
+  }root.append(section);
+ }
+}
+function show(id,visitId=null){
+ const changedSession=selected!==id;
+ selected=id;selectedVisit=visitId;const e=state.events.find(e=>e.id===id),g=groupFor(e);$('title').textContent=e.title;$('metadata').replaceChildren();
+ for(const [label,value] of [[(state.visit_configs?.[e.group_id]?.mode==='deadline'?'Imported Window':state.visit_configs?.[e.group_id]?.mode==='flexible'?'Opening Hours':'When'),format(e.start,{dateStyle:'full'})+' · '+time(e.start)+'–'+time(e.end)],['Location',e.location||'Not supplied'],['Host',e.host||'Not supplied'],['Type',typeName(e.type)],['Age Range',e.age_range||'Not supplied'],[state.visit_configs?.[e.group_id]?.mode==='deadline'?'Imported Duration':'Duration',e.duration+' minutes'],['Price',e.price||'Not supplied'],['Event ID',e.id]])$('metadata').append(node('dt',label),node('dd',value));
+ preferenceSlider($('activity-preference'),state.preferences.activities[e.group_id],{label:'Activity Preference',inherit:true,inherited:inheritedLevel(e.group_id),mixed:inheritedLevels(e.group_id).length>1,focusKey:'detail-'+e.group_id,onCommit:level=>mutate('/api/preference',{scope:'activities',target:e.group_id,level},()=>{if($('details').open)show(selected)})});$('activity-preference-note').textContent=e.preference_reason+(e.excluded?' Priority does not override Avoid.':'');
+ if(e.family_name)$('metadata').append(node('dt','Family'),node('dd',e.family_name),node('dt','Variant'),node('dd',e.variant));
+ $('availability-mode').value=e.availability_mode||'imported';
+ $('availability-detail').textContent=availabilityDetail(e);
+ renderQuickAvoid(e);
+ if(typeof renderWaitlistSession==='function')renderWaitlistSession(e);
+ $('source-event').hidden=e.edition==='planner-demo';
+ $('source-event').href='https://tabletop.events/conventions/'+encodeURIComponent(e.edition)+'/schedule/'+encodeURIComponent(e.id);
+ $('description').textContent=e.description||'No description supplied.';
+ $('warning').textContent=[!e.present?'This event is missing from the latest export. Recorded registrations and waitlist records are retained.':'',...overlaps(e).map(o=>'Overlaps '+o.title+' ('+time(o.start)+'–'+time(o.end)+').')].filter(Boolean).join(' ');
+ const cfg={behavior:'reminder',reminder_time:null,deadline_time:null,earliest_time:null,task_minutes:15,mode:'fixed',timing:'best',duration:30,minimum:null,maximum:60,required_days:[],arrival_minutes:30,gap_minutes:null,...state.visit_configs?.[e.group_id]};
+ $('deadline-behavior').value=cfg.behavior;$('deadline-reminder').value=cfg.reminder_time??'';$('deadline-cutoff').value=cfg.deadline_time??'';$('deadline-earliest').value=cfg.earliest_time??'';$('deadline-duration').value=cfg.task_minutes;
+ const marker=(state.schedule?.reminders||[]).find(r=>r.source_id===id);
+ if(cfg.mode==='deadline'&&marker)$('metadata').append(node('dt','Reminder'),node('dd',time(marker.start)+' · no time reserved'),node('dt','Deadline'),node('dd',time(marker.deadline)));
+ $('deadline-defaults').textContent='Imported defaults for this session: reminder and earliest start '+time(e.start)+'; deadline '+time(e.end)+'.';
+ $('visit-arrival').value=cfg.arrival_minutes;$('visit-buffer-mode').value=cfg.gap_minutes===null?'default':'custom';$('visit-buffer').value=cfg.gap_minutes??0;
+ for(const key of ['mode','timing','duration','minimum','maximum'])$('visit-'+key).value=cfg[key]??'';
+ $('visit-days').replaceChildren();
+ for(const day of [...new Set([...state.events.map(x=>x.day),...cfg.required_days])].sort()){const label=node('label'),box=document.createElement('input');box.type='checkbox';box.value=day;box.checked=cfg.required_days.includes(day);box.onchange=saveVisit;label.append(box,document.createTextNode(date(day)));$('visit-days').append(label)}
+ const planned=[...(state.schedule?.visits||[]),...(state.schedule?.tasks||[])].find(v=>v.id===visitId),lock=state.visit_locks?.[id];
+ const interval=planned||lock;
+ $('visit-registration').hidden=cfg.mode!=='flexible';
+ $('visit-start').value=interval?localInput(interval.start):'';
+ $('visit-lock-minutes').value=interval?(new Date(interval.end)-new Date(interval.start))/60000:(cfg.duration??cfg.minimum??30);
+ if(interval){$('metadata').append(node('dt','Attendance'),node('dd',time(interval.start)+'–'+time(interval.end)))}
+ $('session-status').textContent=availabilityLabel(e)+' · '+(e.registered?'Registered · Locked':'Not Registered');
+ $('modal-preferences-preview').textContent=e.preference_label+(g?.priority?' · Prioritized':'');
+ $('modal-group-preview').textContent=g?.name||e.title;
+ $('modal-visits-preview').textContent=cfg.mode==='deadline'?(cfg.behavior==='task'?'Deadline · Reserve '+cfg.task_minutes+' Minutes':'Deadline · Reminder Only'):cfg.mode==='flexible'?'Flexible Visit · '+(cfg.duration===null?'No Duration Target':'Prefer '+cfg.duration+' Minutes')+(cfg.timing==='early_priority'?' · Arrive Within '+cfg.arrival_minutes+' Minutes':'')+(cfg.gap_minutes!==null?' · '+cfg.gap_minutes+' Minute Buffer':''):'Fixed Session';
+ $('modal-availability-preview').textContent=e.availability_mode==='full'?'Marked At Capacity':e.availability_mode==='no_registration'?'No Registration Required':'Use Imported Counts';
+ const earlyWarnings=(state.schedule?.unmet_early||[]).filter(w=>w.group_id===e.group_id||w.group_id.startsWith('visit-day:'+e.group_id+':')).map(w=>w.message);
+ const planWarnings=(state.schedule?.warnings||[]).filter(w=>w.ids?.some(x=>x===id||[...(state.schedule?.visits||[]),...(state.schedule?.tasks||[])].some(v=>v.id===x&&v.source_id===id))).map(w=>w.message);
+ $('warning').textContent= [...new Set([$('warning').textContent,e.excluded?e.preference_reason:'',...planWarnings,...earlyWarnings].filter(Boolean))].join(' ');
+ renderSessionPreferences(e,changedSession);
+ $('event-family-action').textContent=e.family_id?'Edit Family':'Add To Family';
+ $('event-family-summary').textContent=e.family_name?e.family_name+' · '+e.variant:'No family assigned';
+ if(typeof renderTournamentDetail==='function')renderTournamentDetail(e);
+ renderOtherSessions(e);
+ $('registration').textContent=e.registered?'Remove Recorded Registration':(cfg.mode==='deadline'?'No Attendance Registration':cfg.mode==='flexible'?'Record Visit Registration':'Record Registration');
+ $('activity-group').replaceChildren(...state.groups.map(group=>new Option(group.name+' ('+state.events.filter(x=>x.group_id===group.id).length+' sessions)',group.id)));
+ $('activity-group').value=e.group_id;$('new-group').value='';$('priority').checked=!!g?.priority;$('detail-error').textContent='';
+ if(!$('details').open)$('details').showModal();
+ if(changedSession){$('modal-content').scrollTop=0;$('title').focus()}
+ setBusy(busy);
+}
+const guestPolicyLabels={none:'No Preference',prefer:'Prefer Guest Sessions',prioritize:'Prioritize A Guest Session'};
+function sessionRuleContext(){
+ const e=state.events.find(e=>e.id===selected),scope=$('session-scope').value,key=scope==='session'?e.id:e.listing_key;
+ return {e,scope,key,rule:state.session_rules[scope][key]||{guest:null,policy:null}};
+}
+function saveSessionRule(changes){
+ const {scope,rule}=sessionRuleContext();
+ return mutate('/api/session-rule',{id:selected,scope,...rule,...changes},()=>{if($('details').open)show(selected)});
+}
+function renderSessionPreferences(e,changed=false){
+ if(changed)$('session-scope').value='session';
+ const {scope,rule,key}=sessionRuleContext(),listing=state.session_rules.title[e.listing_key]||{};
+ const affected=state.events.filter(x=>scope==='session'?x.id===e.id:x.listing_key===key);
+ const guest=scope==='session'?e.convention_guest:!!rule.guest;
+ $('session-scope-note').textContent=affected.length+' affected session'+(affected.length===1?'':'s')+'. '+(scope==='title'?'Uses the imported listing title, ignoring case and extra spaces. Future matching imports inherit this label; individual session overrides remain.':'Applies to this source event ID.');
+ $('session-affected').replaceChildren(...affected.map(x=>node('p','#'+x.id+' · '+x.title+' · '+format(x.start,{dateStyle:'medium'})+' '+time(x.start)+'–'+time(x.end)+(x.registered?' · Registered — Locked':''),'muted')));
+ $('session-guest').checked=guest;
+ $('session-inherit').hidden=scope!=='session';
+ $('session-guest-policy').value=rule.policy||'';
+ $('session-guest-policy').dataset.unavailable=String(!guest);
+ $('session-guest-policy').options[0].textContent=scope==='session'&&listing.policy?'Use Listing Preference':'Use Family Default';
+ $('session-family-controls').hidden=!e.family_id;
+ $('session-family-policy').value=e.guest_family_policy;
+ $('session-effective').textContent=(e.family_name?'Family: '+e.family_name+'. ':'No family mapped; the default is Prefer Guest Sessions. ')+(e.convention_guest?'Convention Guest · '+guestPolicyLabels[e.guest_policy]+(e.session_prioritized?' · Guest Attendance Prioritized':''):'Not marked as a convention guest.')+(e.excluded?' Excluded by Avoid.':'');
+ $('session-preferences-preview').textContent=e.convention_guest?guestPolicyLabels[e.guest_policy]:'Not Marked';
+}
+$('session-scope').onchange=()=>{renderSessionPreferences(state.events.find(e=>e.id===selected));setBusy(busy)};
+$('session-guest').onchange=()=>saveSessionRule({guest:$('session-guest').checked,...(!$('session-guest').checked?{policy:null}:{})});
+$('session-guest-policy').onchange=()=>saveSessionRule({policy:$('session-guest-policy').value||null});
+$('session-inherit').onclick=()=>saveSessionRule({guest:null,policy:null});
+$('session-family-policy').onchange=()=>{const {e}=sessionRuleContext();mutate('/api/family',{id:e.family_id,config:{...state.families[e.family_id],guest_policy:$('session-family-policy').value}},()=>show(selected))};
+$('session-edit-family').onclick=()=>{const {e}=sessionRuleContext();$('details').close();familyRefresh();$('families-dialog').showModal();openFamily(e.family_id)};
+function renderOtherSessions(current){
+ const others=state.events.filter(e=>(e.group_id===current.group_id||(current.family_id&&e.family_id===current.family_id))&&e.id!==current.id&&(e.present||e.registered||e.waitlisted)).sort((a,b)=>new Date(a.start)-new Date(b.start)||a.id.localeCompare(b.id));
+ $('modal-other-sessions-preview').textContent=others.length+' '+(others.length===1?'Other Session':'Other Sessions');
+ const root=$('other-sessions');root.replaceChildren();
+ if(!others.length){root.append(node('p','No other sessions are available in this activity group.','muted'));return}
+ for(const e of others){
+  const card=node('div','','session-option'),planned=[...(state.schedule?.visits||[]),...(state.schedule?.tasks||[]),...(state.schedule?.reminders||[])].find(v=>v.source_id===e.id);
+  card.append(node('strong',format(e.start,{dateStyle:'medium'})+' · '+time(e.start)+'–'+time(e.end)),node('p',e.location||'Location not supplied'),node('p','Age Range: '+(e.age_range||'Not Supplied'),'muted'),node('p',availabilityLabel(e),'muted'));
+  const status=[e.registered?'Registered · Locked':'',!e.present?'Missing From Latest Import':'',e.tournament_excluded?'Tournament · Excluded From Suggestions':e.excluded?'Avoid · Excluded From Suggestions':'',e.session_prioritized?'Session Priority':'',e.convention_guest?e.session_preference_label:'',!state.schedule_stale&&(state.schedule?.ids.includes(e.id)||planned)?'In Suggested Schedule':''].filter(Boolean);
+  if(status.length)card.append(node('p',status.join(' · '),'notice'));
+  const button=node('button','Open Session');button.type='button';button.className='session-open';button.setAttribute('aria-label','Open Session '+e.id+' on '+format(e.start,{dateStyle:'medium'})+' at '+time(e.start));
+  button.onclick=()=>show(e.id,planned?.id||null);card.append(button);root.append(card);
+ }
+}
+function renderPreferences(){
+ const query=$('preference-search').value.toLowerCase(),chosen=$('preference-activity').value;
+ const matches=text=>text.toLowerCase().includes(query);
+ for(const [scope,field,container] of [['types','type','type-preferences'],['ages','age_range','age-preferences']]){
+  $(container).replaceChildren();
+  const counts=new Map();
+  for(const event of state.events){const key=event[field]||'';counts.set(key,(counts.get(key)||0)+(event.present?1:0))}
+  for(const [key,count] of [...counts].sort(([a],[b])=>a.localeCompare(b))){
+   const label=key||'Not Supplied';if(!matches(label))continue;
+   const row=node('div','','bar type-preference-row'),name=node('div','','type-name'),level=node('div');
+   name.append(node('strong',label),node('div',count+' '+(count===1?'event':'events'),'muted'));
+   preferenceSlider(level,state.preferences[scope][key]||'neutral',{label:(scope==='ages'?'Age Range: ':'Preference: ')+label,focusKey:scope+'-'+key,onCommit:value=>mutate('/api/preference',{scope,target:key,level:value})});
+   row.append(name,level);$(container).append(row);
+  }
+ }
+ const groups=state.groups.filter(g=>matches(g.name));
+ $('preference-activity').replaceChildren(...groups.map(g=>new Option(g.name,g.id)));
+ if(groups.some(g=>g.id===chosen))$('preference-activity').value=chosen;
+ renderGroupPreference();
+ $('priority-list').replaceChildren(...groups.filter(g=>g.priority).map(g=>node('p',g.name,'muted')));
+ renderAvoidList(query);
+}
+function renderGroupPreference(){
+ const id=$('preference-activity').value,g=state.groups.find(g=>g.id===id);
+ preferenceSlider($('group-level'),state.preferences.activities[id],{label:'Activity Preference',inherit:true,inherited:inheritedLevel(id),mixed:inheritedLevels(id).length>1,unavailable:!g,focusKey:'group-'+id,onCommit:level=>mutate('/api/preference',{scope:'activities',target:id,level})});$('group-priority').checked=!!g?.priority;
+ const levels=[...new Set(state.events.filter(e=>e.group_id===id).map(e=>e.preference_reason))];
+ $('preference-explanation').textContent=g?levels.join(' '):'No matching activities.';
+ $('group-level').disabled=busy||!g;$('group-priority').disabled=busy||!g;
+}
+$('preference-search').oninput=()=>{renderPreferences();setBusy(busy)};
+$('preference-activity').onchange=renderGroupPreference;
+$('group-priority').onchange=()=>mutate('/api/priority',{group_id:$('preference-activity').value,priority:$('group-priority').checked});
+function localInput(value){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(value));
+ const get=key=>parts.find(p=>p.type===key).value;return get('year')+'-'+get('month')+'-'+get('day')+'T'+get('hour')+':'+get('minute');
+}
+function saveVisit(){
+ if(busy)return;
+ for(const key of ['duration','minimum','maximum','arrival','buffer'])if(!$('visit-'+key).disabled&&!$('visit-'+key).reportValidity())return;
+ if($('visit-mode').value==='deadline'){
+  if($('deadline-behavior').value==='task'&&!$('deadline-duration').reportValidity())return;
+  const e=state.events.find(e=>e.id===selected),config={mode:'deadline',behavior:$('deadline-behavior').value,reminder_time:$('deadline-reminder').value||null,deadline_time:$('deadline-cutoff').value||null,earliest_time:$('deadline-earliest').value||null,task_minutes:Number($('deadline-duration').value)};
+  mutate('/api/visit',{group_id:e.group_id,config},()=>{if($('details').open)show(selected)});return;
+ }
+ const e=state.events.find(e=>e.id===selected),config={arrival_minutes:Number($('visit-arrival').value),gap_minutes:$('visit-buffer-mode').value==='default'?null:Number($('visit-buffer').value),mode:$('visit-mode').value,timing:$('visit-timing').value,duration:$('visit-duration').value.trim()===''?null:Number($('visit-duration').value),minimum:$('visit-minimum').value.trim()===''?null:Number($('visit-minimum').value),maximum:$('visit-maximum').value.trim()===''?null:Number($('visit-maximum').value),required_days:[...$('visit-days').querySelectorAll('input:checked')].map(x=>x.value)};
+ mutate('/api/visit',{group_id:e.group_id,config},()=>{if($('details').open)show(selected)});
+}
+document.querySelectorAll('#visit-controls select,#visit-controls input').forEach(e=>e.addEventListener('change',saveVisit));
+function renderRules(){
+ const chosen=$('rules-day').value;
+ $('rules-day').replaceChildren(new Option('Daily Defaults',''),...[...new Set(state.events.map(e=>e.day))].sort().map(d=>new Option(date(d),d)));
+ $('rules-day').value=chosen;
+ const day=$('rules-day').value,rules=state.time_rules;
+ $('override-label').hidden=!day;$('day-override').checked=!!rules.overrides[day];
+ const daily=rules.overrides[day]||rules.daily;
+ $('start-mode').value=daily.start_mode;$('start-time').value=daily.start==='24:00'?'00:00':daily.start;
+ $('finish-mode').value=daily.finish_mode;$('finish-time').value=daily.finish==='24:00'?'00:00':daily.finish;
+ for(const meal of ['lunch','dinner']){
+  $(meal+'-enabled').checked=daily[meal].enabled;
+  for(const key of ['start','end','minutes'])$(meal+'-'+key).value=daily[meal][key]==='24:00'?'00:00':daily[meal][key];
+ }
+}
+function saveRules(){
+ if(busy)return;
+ for(const field of document.querySelectorAll('#time-fields input'))if(!field.checkValidity()||(field.type!=='checkbox'&&!field.value)){field.reportValidity();return}
+ const rules=JSON.parse(JSON.stringify(state.time_rules)),day=$('rules-day').value;
+ const daily={start_mode:$('start-mode').value,start:$('start-time').value,finish_mode:$('finish-mode').value,finish:$('finish-time').value};
+ for(const meal of ['lunch','dinner'])daily[meal]={enabled:$(meal+'-enabled').checked,start:$(meal+'-start').value,end:$(meal+'-end').value,minutes:Number($(meal+'-minutes').value)};
+ if(day){if($('day-override').checked)rules.overrides[day]=daily;else delete rules.overrides[day]}else rules.daily=daily;
+ mutate('/api/time-rules',{time_rules:rules});
+}
+$('rules-day').onchange=()=>{renderRules();setBusy(false)};
+$('day-override').onchange=saveRules;
+document.querySelectorAll('#time-fields input,#time-fields select').forEach(e=>e.addEventListener('change',saveRules));
+$('import-api').onclick=()=>{
+ $('catalog-edition').value=state.edition||'';
+ $('catalog-edition').readOnly=!!state.edition;
+ $('catalog-dialog').showModal();
+};
+$('catalog-cancel').onclick=()=>$('catalog-dialog').close();
+$('catalog-form').onsubmit=async event=>{
+ event.preventDefault();
+ const edition=$('catalog-edition').value.trim();
+ $('catalog-dialog').close();
+ $('catalog-import-status').textContent='Downloading the convention catalog…';
+ try {await mutate('/api/import-api',{edition})}
+ finally {$('catalog-import-status').textContent='Catalog saved on this PC'}
+};
+$('close').onclick=()=>$('details').close();$('import').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const file=$('file').files[0];if(!file||busy)return;try{if(file.size>25*1024*1024)throw new Error('Choose a CSV smaller than 25 MB.');await mutate('/api/import',{csv:await file.text()})}catch(e){error(e.message)}finally{$('file').value=''}};
+$('availability-mode').onchange=()=>mutate('/api/availability',{id:selected,mode:$('availability-mode').value},()=>{if($('details').open)show(selected)});
+$('registration').onclick=()=>{const e=state.events.find(e=>e.id===selected);mutate('/api/register',{id:selected,registered:!e.registered,visit_start:$('visit-start').value||null,visit_minutes:Number($('visit-lock-minutes').value)},()=>{if($('details').open)show(selected)})};
+$('apply-group').onclick=()=>mutate('/api/group',{id:selected,group_id:$('activity-group').value},()=>{if($('details').open)show(selected)});
+$('create-group').onclick=()=>mutate('/api/group',{id:selected,name:$('new-group').value},()=>{if($('details').open)show(selected)});
+$('priority').onchange=()=>{const e=state.events.find(e=>e.id===selected);mutate('/api/priority',{group_id:e.group_id,priority:$('priority').checked},()=>{if($('details').open)show(selected)})};
+$('undo').onclick=()=>mutate('/api/undo',{},()=>{if($('details').open){if(state.events.some(e=>e.id===selected))show(selected);else $('details').close()}});
+let settingsTimer;
+function changeSettings(){
+ clearTimeout(settingsTimer);
+ if(busy)return;
+ if(!$('gap').value||!$('gap').checkValidity()){$('gap').reportValidity();return}
+ const gap=Number($('gap').value),avoid=$('avoid').checked;
+ if(state.schedule&&gap===state.schedule.gap_minutes&&avoid===state.schedule.avoid_repeats)return;
+ mutate('/api/settings',{gap_minutes:gap,avoid_repeats:avoid});
+}
+// Pause typing or leave the field to submit one numeric edit.
+$('gap').addEventListener('input',()=>{clearTimeout(settingsTimer);settingsTimer=setTimeout(changeSettings,600)});
+$('gap').addEventListener('change',changeSettings);
+$('gap').addEventListener('keydown',e=>{if(e.key==='Enter')$('gap').blur()});
+$('avoid').addEventListener('change',changeSettings);
+$('catalog-view').onclick=()=>{view='catalog';render()};$('schedule-view').onclick=()=>{view='schedule';render()};
+for(const id of ['search','type','age-filter','day','registered','hide-avoided'])$(id).addEventListener('input',render);
+$('reset-filters').onclick=()=>{
+ for(const id of ['search','type','age-filter','day'])$(id).value='';
+ $('registered').checked=false;$('hide-avoided').checked=false;
+ render();
+};
+window.addEventListener('DOMContentLoaded',()=>request('/api/state').then(data=>{if(data.schedule){$('gap').value=data.schedule.gap_minutes;$('avoid').checked=data.schedule.avoid_repeats}update(data);setBusy(false)}).catch(e=>error(e.message)));
+
+</script><script src="/quick-avoid.js"></script><script src="/registration-queue.js"></script><script src="/registration.js"></script><script src="/family-membership.js"></script><script src="/families.js"></script><script src="/tournaments.js"></script><script src="/search-controls.js"></script><script src="/improvement.js"></script><script src="/plans.js"></script><script src="/session-limits.js"></script><script src="/preference-changes.js"></script><script src="/waitlists.js"></script></html>

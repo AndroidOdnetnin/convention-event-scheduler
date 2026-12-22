@@ -1,0 +1,13 @@
+Event Number,Event Name,Event Type,Start Date (UTC),Duration (minutes),Room,Max Tickets,Sold Count,Wait Count,Description,View URI,Age Range
+101,Clockwork Harbor,Board Games,2026-02-14T15:00:00+00:00,60,Great Hall,6,3,0,Build a working harbor before the tide turns.,/conventions/planner-demo/schedule/101,All Ages
+102,Mapmakers,Board Games,2026-02-14T15:00:00+00:00,120,Gallery,4,2,0,Draw a shared map and link the islands by ferry.,/conventions/planner-demo/schedule/102,All Ages
+103,Market at Dawn,Card Games,2026-02-14T16:15:00+00:00,45,Great Hall,5,3,0,"Trade for fruit, spices and a stall at the market.",/conventions/planner-demo/schedule/103,All Ages
+105,The Lantern Workshop,Workshops,2026-02-13T17:45:00+00:00,75,Studio,12,7,0,Fold a paper lantern to take home.,/conventions/planner-demo/schedule/105,All Ages
+106,Lost Signal,Roleplaying,2026-02-14T17:30:00+00:00,120,Gallery,4,4,1,Follow the missing balloon crew through a storm.,/conventions/planner-demo/schedule/106,All Ages
+107,Paint a Miniature,Workshops,2026-02-15T19:30:00+00:00,60,Studio,10,7,0,Try painting a miniature with a two-color palette.,/conventions/planner-demo/schedule/107,All Ages
+104,Evening Games,Board Games,2026-02-14T21:00:00+00:00,60,Great Hall,6,6,0,A seat is already reserved for this game.,/conventions/planner-demo/schedule/104,All Ages
+108,Mapmakers,Board Games,2026-02-14T20:30:00+00:00,120,Gallery,4,3,0,An alternate session that overlaps with the booking.,/conventions/planner-demo/schedule/108,All Ages
+109,The Last Lighthouse,Board Games,2026-02-13T15:00:00+00:00,90,Great Hall,6,3,0,Keep a beacon lit through a winter storm.,/conventions/planner-demo/schedule/109,All Ages
+110,Riverside Traders,Card Games,2026-02-13T20:30:00+00:00,90,Gallery,6,3,0,Ship the last cargo before sundown.,/conventions/planner-demo/schedule/110,All Ages
+111,Cloud City Couriers,Roleplaying,2026-02-15T15:00:00+00:00,90,Great Hall,6,3,0,Fly the morning mail through the clouds.,/conventions/planner-demo/schedule/111,All Ages
+112,Garden of Glass,Board Games,2026-02-15T17:15:00+00:00,90,Gallery,6,3,0,Collect colored panes to complete a mosaic.,/conventions/planner-demo/schedule/112,All Ages

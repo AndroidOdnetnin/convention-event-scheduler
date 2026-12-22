@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const {queue,alternatives,sourceUrl}=require('./registration-queue.js');
+const e=(id,start,changes={})=>({id,group_id:id,title:id,start,end:start,present:true,registered:false,availability:'available',edition:'sample',...changes});
+const s={events:[e('a','2027-01-14T18:00:00Z',{family_id:'f'}),e('b','2027-01-14T15:00:00Z'),e('c','2027-01-14T16:00:00Z',{registered:true}),e('d','2027-01-14T17:00:00Z',{availability:'no_registration'}),e('v','2027-01-14T12:00:00Z'),e('deadline','2027-01-14T20:00:00Z'),e('alt','2027-01-15T10:00:00Z',{family_id:'f',availability:'full'}),e('missing','2027-01-14T14:00:00Z',{present:false})],visit_configs:{v:{mode:'flexible'},deadline:{mode:'deadline'}},schedule:{ids:['a','b','c','d','deadline','missing'],visits:[{id:'v1',source_id:'v',start:'2027-01-14T19:00:00Z',end:'2027-01-14T19:30:00Z'}],tasks:[{source_id:'deadline'}],reminders:[{source_id:'deadline'}]}};
+assert.deepEqual(queue(s).map(r=>r.event.id),['b','a','v']);
+assert.equal(queue(s)[2].visit.id,'v1');
+assert.equal(queue({...s,schedule_stale:true}).length,0);
+assert.equal(queue({...s,schedule:null}).length,0);
+assert.deepEqual(alternatives(s,s.events[0]).map(e=>e.id),['alt']);
+assert.equal(sourceUrl({edition:'a/b',id:'1?2'}),'https://tabletop.events/conventions/a%2Fb/schedule/1%3F2');
+s.events.find(e=>e.id==='v').registered=true;assert.equal(queue(s).length,2);
+s.events[1].availability='unknown';assert.equal(queue(s)[0].event.id,'b');
+console.log('Registration queue selection and alternatives assertions passed.');

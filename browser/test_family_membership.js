@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const {searchGroups,preview}=require('./family-membership.js');
+const groups=[{id:'a',name:'Blood On The Clocktower: HOME BREW!'},{id:'b',name:'Blood on the Clocktower Custom'},{id:'c',name:'Different Display Name'}];
+const events=[{id:'1',group_id:'a',title:groups[0].name,present:true,registered:false},{id:'2',group_id:'b',title:groups[1].name,present:true,registered:false},{id:'3',group_id:'b',title:groups[1].name,present:true,registered:true},{id:'4',group_id:'c',title:'Blood on the Clocktower : Muppets',present:false,registered:true}];
+assert.deepEqual(searchGroups(groups,events,' CLOCKTOWER blood ').map(g=>g.id),['a','b','c']);
+assert.deepEqual(searchGroups(groups,events,'home-brew').map(g=>g.id),['a']);
+assert.equal(searchGroups(groups,events,'unrelated').length,0);
+assert.equal(searchGroups(groups,events,'').length,3);
+let p=preview({a:'Home Brew',b:'Custom'},{b:'Custom',c:'Muppets'},groups,events);
+assert.equal(p.groupCount,2);assert.equal(p.sessionCount,3);assert.equal(p.registeredCount,2);
+assert.deepEqual(p.rows.map(r=>[r.group_id,r.change]),[['a','Removed'],['b','Unchanged'],['c','Added']]);
+p=preview({b:'Custom'},{b:'Custom Script'},groups,events);
+assert.equal(p.rows[0].change,'Variant Changed');assert.equal(p.rows[0].before,'Custom');assert.equal(p.rows[0].after,'Custom Script');
+assert.equal(preview({}, {},groups,events).sessionCount,0);
+assert.equal(preview({}, {b:'Custom'},groups,[...events,{id:'5',group_id:'b',title:'Custom',present:false,registered:false}]).sessionCount,2);
+console.log('Family membership search and preview assertions passed.');

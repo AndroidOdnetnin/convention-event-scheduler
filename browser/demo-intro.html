@@ -1,0 +1,49 @@
+<style>
+  #tour { padding: 0 0 14px; border-bottom: 1px solid #cedbd4; }
+  #tour h1 { margin: 7px 0; font-size: clamp(23px, 3vw, 34px); line-height: 1.25; }
+  #tour .intro { display:flex; flex-wrap:wrap; align-items:center; gap:10px; justify-content:space-between; }
+  #tour p { margin:0; }
+  .tour > h1, .tour > #edition, .tour > #availability-snapshot, .tour > #summary,
+  .tour > .summary:not(#session-rules-panel), .tour > #priorities,
+  .tour > .bar:not(:has(#catalog-view)), .tour > .bar:has(#catalog-view) + p,
+  .tour #review-families, .tour #view-families, .tour > #session-rules-panel > :not(.bar),
+  .tour > #session-rules-panel > .bar > :not(:first-child) { display:none }
+  .tour > #session-rules-panel { background: none; padding:0; margin: 0; }
+  .tour #session-rules-panel > .bar { margin:8px 0; }
+  .tour #session-rules-panel label { font-weight:600; }
+  .tour .event small { overflow-wrap:anywhere }
+  .tour #session-rules-panel > .bar:not(:has(#gap)), .tour .event small:nth-of-type(n+4),
+  .tour .day > .slot-alternatives, .tour #schedule-status { display:none }
+  .tour .event strong {font-size:16px}
+  .tour .event small {font-size:13px}
+  .tour .event small:nth-of-type(2), .tour .event small:nth-of-type(3) {display:inline}
+  .tour .event small:nth-of-type(2)::after {content:"  ·  "}
+  .tour .event .pill {display:table}
+  .tour > .bar:has(#catalog-view) { margin:16px 0 8px }
+  .tour .event.registered {border-left-color:#246850}
+  .tour #result-count {color:#38594c}
+  .tour .day .event {margin:10px 0}
+  .tour .day .event:last-child {margin-bottom:0}
+  .tour .event { padding: 12px 14px; }
+  .tour #result-count { margin: 9px 0; }
+  .tour .grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); }
+  .tour .day h2 {margin:0 0 8px}
+  @media(max-width:600px) { main {padding:14px} header {padding:12px 14px;gap:8px} }
+</style>
+<section id="tour" aria-labelledby="demo-heading">
+  <h1 id="demo-heading">A weekend at the gaming convention</h1>
+  <div class="intro">
+    <p>Change <b>Between Sessions</b> from 15 to 16 minutes and press Enter. Watch Saturday morning, then try <b>Undo</b>.</p>
+    <button type="button" class="primary" id="tour-expand">Show all controls</button>
+  </div>
+</section>
+<script>
+  document.getElementById('tour-expand').addEventListener('click', () => {
+    const main = document.querySelector('main');
+    main.classList.remove('tour');
+    document.getElementById('tour').remove();
+    const heading = main.querySelector('h1');
+    heading.tabIndex = -1;
+    heading.focus();
+  });
+</script>
