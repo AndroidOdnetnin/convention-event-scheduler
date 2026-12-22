@@ -1,0 +1,750 @@
+from __future__ import annotations
+
+import argparse
+import csv
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone, time as dtime, date
+from typing import List, Dict, Any, Tuple, Optional
+from bisect import bisect_right
+
+try:
+    from zoneinfo import ZoneInfo
+except ImportError:
+    ZoneInfo = None  # type: ignore
+
+
+# -----------------------------
+# Data models
+# -----------------------------
+
+@dataclass
+class Event:
+    row: Dict[str, Any]
+    name: str
+    event_id: str
+    start_utc: datetime
+    end_utc: datetime
+    start_local: datetime
+    end_local: datetime
+    priority: float
+
+
+@dataclass
+class Break:
+    label: str
+    start_local: datetime
+    end_local: datetime
+
+
+# -----------------------------
+# Loading & priority helpers
+# -----------------------------
+
+def _csv_cell(value):
+    # Event names, host fields and column labels come from an external export.
+    if isinstance(value, str) and value.lstrip(" \t\r\n\ufeff").startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
+def parse_datetime_utc(dt_str: str) -> datetime:
+    if not dt_str:
+        raise ValueError("Missing Start Date (UTC)")
+    dt = datetime.fromisoformat(dt_str)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    else:
+        dt = dt.astimezone(timezone.utc)
+    return dt
+
+
+def load_blacklist(path: Optional[str]) -> List[str]:
+    """Blacklist: lines can be Event Names OR Event Numbers."""
+    if not path:
+        return []
+    items: List[str] = []
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                items.append(line)
+    return items
+
+
+def load_type_priorities(path: Optional[str]) -> Dict[str, float]:
+    """
+    CSV format:
+      Event Type,Weight
+    Example:
+      Board/Card Game,2.0
+      Social Deduction Game,0.7
+    """
+    if not path:
+        return {}
+    weights: Dict[str, float] = {}
+    with open(path, encoding="utf-8") as f:
+        reader = csv.reader(f)
+        for row in reader:
+            if not row or row[0].startswith("#"):
+                continue
+            if len(row) < 2:
+                continue
+            etype = row[0].strip().lower()
+            w_str = row[1].strip()
+            if not etype or not w_str:
+                continue
+            try:
+                w = float(w_str)
+            except ValueError:
+                continue
+            weights[etype] = w
+    return weights
+
+
+def load_event_priorities(path: Optional[str]) -> Tuple[Dict[str, float], Dict[str, float]]:
+    """
+    CSV format:
+      kind,key,weight
+    where kind is 'name' or 'id' (Event Number).
+
+    Example:
+      kind,key,weight
+      name,Terraforming Mars Tournament,3.0
+      id,12345,4.0
+    """
+    name_weights: Dict[str, float] = {}
+    id_weights: Dict[str, float] = {}
+    if not path:
+        return name_weights, id_weights
+
+    with open(path, encoding="utf-8") as f:
+        reader = csv.reader(f)
+        first = True
+        for row in reader:
+            if not row or row[0].startswith("#"):
+                continue
+            if first and row[0].strip().lower() in {"kind", "type", "key_type"}:
+                first = False
+                continue
+            first = False
+            if len(row) < 3:
+                continue
+
+            kind = row[0].strip().lower()
+            key = row[1].strip()
+            w_str = row[2].strip()
+            if not key or not w_str:
+                continue
+
+            try:
+                w = float(w_str)
+            except ValueError:
+                continue
+
+            if kind == "name":
+                name_weights[key.lower()] = w
+            elif kind == "id":
+                id_weights[key] = w
+
+    return name_weights, id_weights
+
+
+def occupancy_multiplier(row: Dict[str, Any]) -> float:
+    """
+    Use Max Tickets and Sold Count:
+    - Sold out => strong penalty (waitlist).
+    - Higher occupancy => higher multiplier.
+    """
+    max_str = (row.get("Max Tickets") or "").strip()
+    sold_str = (row.get("Sold Count") or "").strip()
+    if not max_str or not sold_str:
+        return 1.0
+
+    try:
+        max_tickets = int(float(max_str))
+        sold = int(float(sold_str))
+    except ValueError:
+        return 1.0
+
+    if max_tickets <= 0:
+        return 1.0
+
+    remaining = max_tickets - sold
+    if remaining <= 0:
+        # Sold out: still allowed but strongly deprioritized
+        return 0.3
+
+    occ = sold / max_tickets
+    if occ < 0:
+        occ = 0.0
+    if occ > 1:
+        occ = 1.0
+
+    # ~0.5–1.5 range; more full = higher weight
+    return 0.5 + occ
+
+
+def load_events(
+    csv_path: str,
+    tz_name: str,
+    priority_column: Optional[str],
+    blacklist_items: Optional[List[str]],
+    type_priority: Dict[str, float],
+    name_priority: Dict[str, float],
+    id_priority: Dict[str, float],
+) -> Tuple[List[Event], List[str], str, timezone]:
+    """
+    Load events and compute final priority = base * type * (name/id) * occupancy.
+    Apply blacklist by name or Event Number.
+    """
+    events: List[Event] = []
+
+    with open(csv_path, newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        headers = reader.fieldnames or []
+
+        required_cols = ["Start Date (UTC)", "Duration (minutes)", "Event Name"]
+        for col in required_cols:
+            if col not in headers:
+                raise RuntimeError(f"Required column {col!r} not found in CSV headers: {headers}")
+
+        blacklist_items = blacklist_items or []
+        blacklist_names = {b.lower() for b in blacklist_items}
+        blacklist_ids = set(blacklist_items)
+
+        if ZoneInfo is None:
+            local_tz = timezone.utc
+            tz_effective = "UTC"
+        else:
+            local_tz = ZoneInfo(tz_name)
+            tz_effective = tz_name
+
+        for row in reader:
+            name = (row.get("Event Name") or "").strip()
+            if not name:
+                continue
+
+            event_id = (row.get("Event Number") or "").strip()
+
+            # Blacklist by name or ID
+            if name.lower() in blacklist_names:
+                continue
+            if event_id and event_id in blacklist_ids:
+                continue
+
+            start_str = row["Start Date (UTC)"]
+            dur_str = row["Duration (minutes)"]
+            if not start_str or not dur_str:
+                continue
+
+            start_utc = parse_datetime_utc(start_str)
+            try:
+                duration_minutes = int(float(dur_str))
+            except ValueError:
+                continue
+
+            end_utc = start_utc + timedelta(minutes=duration_minutes)
+            start_local = start_utc.astimezone(local_tz)
+            end_local = end_utc.astimezone(local_tz)
+
+            # Base priority
+            pr = 1.0
+            if priority_column and priority_column in headers:
+                pr_str = (row.get(priority_column) or "").strip()
+                if pr_str:
+                    try:
+                        pr *= float(pr_str)
+                    except ValueError:
+                        pass
+
+            # Type-based priority
+            event_type = (row.get("Event Type") or "").strip().lower()
+            type_mult = type_priority.get(event_type, 1.0)
+            pr *= type_mult
+
+            # Event-specific priority
+            n_key = name.lower()
+            if n_key in name_priority:
+                pr *= name_priority[n_key]
+            if event_id and event_id in id_priority:
+                pr *= id_priority[event_id]
+
+            # Occupancy weighting
+            pr *= occupancy_multiplier(row)
+
+            events.append(
+                Event(
+                    row=row,
+                    name=name,
+                    event_id=event_id,
+                    start_utc=start_utc,
+                    end_utc=end_utc,
+                    start_local=start_local,
+                    end_local=end_local,
+                    priority=pr,
+                )
+            )
+
+    events.sort(key=lambda e: e.end_local)
+    return events, headers, tz_effective, local_tz
+
+
+# -----------------------------
+# Duplicate handling
+# -----------------------------
+
+def compute_conflict_counts(events: List[Event]) -> Dict[int, int]:
+    """
+    Count how many other events each event overlaps (same day).
+    Used to choose the 'least blocking' occurrence of a name.
+    """
+    counts: Dict[int, int] = {id(ev): 0 for ev in events}
+    by_start = sorted(events, key=lambda e: e.start_local)
+    n = len(by_start)
+
+    for i in range(n):
+        a = by_start[i]
+        for j in range(i + 1, n):
+            b = by_start[j]
+            if b.start_local.date() != a.start_local.date():
+                continue
+            if b.start_local >= a.end_local:
+                continue
+            counts[id(a)] += 1
+            counts[id(b)] += 1
+
+    return counts
+
+
+def collapse_duplicates_by_name(events: List[Event]) -> List[Event]:
+    """
+    Ensure at most ONE occurrence per Event Name across the whole con.
+    Choose the occurrence that:
+      - has higher priority,
+      - and fewer conflicts (so it 'blocks' fewer other options),
+      - with earlier finish as tie-breaker.
+    """
+    conflict_counts = compute_conflict_counts(events)
+
+    groups: Dict[str, List[Event]] = {}
+    for ev in events:
+        key = ev.name.lower()
+        groups.setdefault(key, []).append(ev)
+
+    result: List[Event] = []
+
+    for group in groups.values():
+        if len(group) == 1:
+            result.append(group[0])
+            continue
+
+        best_ev: Optional[Event] = None
+        best_score: Optional[float] = None
+
+        for ev in group:
+            c = conflict_counts.get(id(ev), 0)
+            score = ev.priority / (1 + c)
+
+            if best_ev is None:
+                best_ev = ev
+                best_score = score
+                continue
+
+            if score > best_score:
+                best_ev = ev
+                best_score = score
+            elif score == best_score:
+                if ev.priority > best_ev.priority:
+                    best_ev = ev
+                elif ev.priority == best_ev.priority and ev.end_local < best_ev.end_local:
+                    best_ev = ev
+
+        result.append(best_ev)
+
+    return result
+
+
+# -----------------------------
+# Weighted interval scheduling
+# -----------------------------
+
+def weighted_interval_scheduling(events: List[Event], min_gap_minutes: int) -> List[Event]:
+    """
+    Maximize total priority with non-overlapping events and a gap between events.
+    min_gap_minutes is NOT applied around breaks, only between events.
+    """
+    n = len(events)
+    if n == 0:
+        return []
+
+    events = sorted(events, key=lambda e: e.end_local)
+    gap = timedelta(minutes=min_gap_minutes)
+    end_with_gap = [ev.end_local + gap for ev in events]
+
+    # p[i] = index of last event that finishes (with gap) before events[i] starts
+    p = [-1] * n
+    for i in range(n):
+        start_i = events[i].start_local
+        j = bisect_right(end_with_gap, start_i, 0, i) - 1
+        p[i] = j
+
+    dp = [0.0] * n
+    take = [False] * n
+
+    for i in range(n):
+        incl = events[i].priority
+        if p[i] != -1:
+            incl += dp[p[i]]
+        excl = dp[i - 1] if i > 0 else 0.0
+
+        if incl > excl:
+            dp[i] = incl
+            take[i] = True
+        else:
+            dp[i] = excl
+            take[i] = False
+
+    result: List[Event] = []
+    i = n - 1
+    while i >= 0:
+        if take[i]:
+            result.append(events[i])
+            i = p[i]
+        else:
+            i -= 1
+
+    result.reverse()
+    return result
+
+
+# -----------------------------
+# Flexible break windows
+# -----------------------------
+
+def parse_time(s: str) -> dtime:
+    s = s.strip()
+    return datetime.strptime(s, "%H:%M").time()
+
+
+def parse_window(s: str) -> Optional[Tuple[dtime, dtime]]:
+    """
+    Parse "HH:MM-HH:MM" into a (start, end) window.
+    'none' or 'off' => disable that break type.
+    """
+    s = s.strip()
+    if not s or s.lower() in {"none", "off"}:
+        return None
+
+    parts = s.split("-")
+    if len(parts) != 2:
+        raise ValueError(f"Invalid window format {s!r}, expected HH:MM-HH:MM or 'none'")
+
+    start = parse_time(parts[0])
+    end = parse_time(parts[1])
+    if end <= start:
+        raise ValueError(f"Window end must be after start: {s!r}")
+
+    return start, end
+
+
+def generate_break_options_for_day(
+    day: date,
+    local_tz,
+    window: Optional[Tuple[dtime, dtime]],
+    label: str,
+    step_minutes: int,
+) -> List[Break]:
+    """
+    Generate candidate 1-hour breaks inside a given time window for a day,
+    stepping in step_minutes increments.
+    """
+    options: List[Break] = []
+    if window is None:
+        return options
+
+    start_time, end_time = window
+    duration = timedelta(hours=1)
+    step = timedelta(minutes=step_minutes)
+
+    window_start = datetime.combine(day, start_time, tzinfo=local_tz)
+    window_end = datetime.combine(day, end_time, tzinfo=local_tz)
+
+    t = window_start
+    while t + duration <= window_end + timedelta(seconds=1):
+        options.append(Break(label=label, start_local=t, end_local=t + duration))
+        t += step
+
+    return options
+
+
+def overlaps_any_break(ev: Event, breaks: List[Break]) -> bool:
+    """True if event overlaps at least one of the given breaks."""
+    for br in breaks:
+        if not (ev.end_local <= br.start_local or ev.start_local >= br.end_local):
+            return True
+    return False
+
+
+def best_schedule_for_day(
+    day: date,
+    day_events: List[Event],
+    local_tz,
+    lunch_window: Optional[Tuple[dtime, dtime]],
+    dinner_window: Optional[Tuple[dtime, dtime]],
+    break_step_minutes: int,
+    min_gap_minutes: int,
+) -> Tuple[List[Event], List[Break]]:
+    """
+    For a single day:
+      - Enumerate candidate lunch and dinner placements within given windows.
+      - For each combo, remove overlapping events and run weighted scheduling.
+      - Choose the combo that yields the highest total priority.
+    """
+    lunch_options = generate_break_options_for_day(day, local_tz, lunch_window, "Lunch", break_step_minutes)
+    dinner_options = generate_break_options_for_day(day, local_tz, dinner_window, "Dinner", break_step_minutes)
+
+    # If no windows defined at all, just schedule events with no forced breaks.
+    if not lunch_options and not dinner_options:
+        selected = weighted_interval_scheduling(day_events, min_gap_minutes=min_gap_minutes)
+        return selected, []
+
+    # If one type of break is disabled, we still consider the other.
+    if not lunch_options:
+        lunch_options = [None]  # type: ignore
+    if not dinner_options:
+        dinner_options = [None]  # type: ignore
+
+    best_score = -1.0
+    best_sel: List[Event] = []
+    best_breaks: List[Break] = []
+
+    for l in lunch_options:
+        for d in dinner_options:
+            breaks: List[Break] = []
+            if isinstance(l, Break):
+                breaks.append(l)
+            if isinstance(d, Break):
+                breaks.append(d)
+
+            if breaks:
+                candidates = [ev for ev in day_events if not overlaps_any_break(ev, breaks)]
+            else:
+                candidates = list(day_events)
+
+            if candidates:
+                sel = weighted_interval_scheduling(candidates, min_gap_minutes=min_gap_minutes)
+                score = sum(ev.priority for ev in sel)
+            else:
+                sel = []
+                score = 0.0
+
+            if score > best_score:
+                best_score = score
+                best_sel = sel
+                best_breaks = breaks
+
+    return best_sel, best_breaks
+
+
+# -----------------------------
+# Output
+# -----------------------------
+
+def write_schedule(
+    events_all: List[Event],
+    selected_events: List[Event],
+    headers: List[str],
+    output_path: str,
+) -> None:
+    """
+    Write *all* considered events (after blacklist & dedup) with:
+      - Selected (1/0)
+      - Local Start / Local End / Local Day
+      - Priority
+    """
+    selected_ids = {id(e) for e in selected_events}
+    extra_cols = ["Selected", "Local Start", "Local End", "Local Day", "Priority"]
+    out_headers = headers + [c for c in extra_cols if c not in headers]
+
+    with open(output_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=out_headers)
+        writer.writerow({key: _csv_cell(key) for key in writer.fieldnames})
+
+        for ev in events_all:
+            row = dict(ev.row)
+            row["Selected"] = 1 if id(ev) in selected_ids else 0
+            row["Local Start"] = ev.start_local.isoformat(sep=" ")
+            row["Local End"] = ev.end_local.isoformat(sep=" ")
+            row["Local Day"] = ev.start_local.date().isoformat()
+            row["Priority"] = ev.priority
+            writer.writerow({key: _csv_cell(value) for key, value in row.items()})
+
+
+def print_summary(
+    selected_events: List[Event],
+    tz_name: str,
+    breaks_by_day: Dict[date, List[Break]],
+) -> None:
+    """
+    Print full selected schedule plus the chosen breaks for each day.
+    """
+    if not selected_events and not breaks_by_day:
+        print("No events selected.")
+        return
+
+    selected_events_sorted = sorted(selected_events, key=lambda e: e.start_local)
+
+    if selected_events_sorted:
+        first_start = selected_events_sorted[0].start_local
+        last_end = selected_events_sorted[-1].end_local
+        print(f"Selected {len(selected_events)} events.")
+        print(f"Timezone: {tz_name}")
+        print(f"Approx schedule range: {first_start} to {last_end}")
+    else:
+        print(f"No events selected, but breaks are scheduled. Timezone: {tz_name}")
+
+    print()
+    print("Full schedule including breaks:")
+
+    days = sorted({ev.start_local.date() for ev in selected_events_sorted} | set(breaks_by_day.keys()))
+
+    for day in days:
+        print(f"\n=== {day} ===")
+        items = []
+
+        for ev in selected_events_sorted:
+            if ev.start_local.date() == day:
+                items.append(("event", ev.start_local, ev.end_local, ev))
+
+        for br in breaks_by_day.get(day, []):
+            items.append(("break", br.start_local, br.end_local, br))
+
+        items.sort(key=lambda x: x[1])
+
+        for kind, start, end, obj in items:
+            start_str = start.strftime("%H:%M")
+            end_str = end.strftime("%H:%M")
+            if kind == "event":
+                ev: Event = obj
+                room = ev.row.get("Room", "")
+                print(f"{start_str}-{end_str}  {ev.name}  [{room}]")
+            else:
+                br: Break = obj
+                print(f"{start_str}-{end_str}  *** {br.label} Break ***")
+
+
+# -----------------------------
+# CLI
+# -----------------------------
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Build an optimal, non-overlapping schedule from a tabletop.events CSV export."
+    )
+    parser.add_argument("csv_path", help="Path to the tabletop.events CSV export")
+    parser.add_argument(
+        "-o",
+        "--output",
+        default="optimal_schedule.csv",
+        help="Path for the output CSV with Selected flag (default: optimal_schedule.csv)",
+    )
+    parser.add_argument(
+        "--min-gap",
+        type=int,
+        default=0,
+        help="Minimum gap in minutes between events (default: 0)",
+    )
+    parser.add_argument(
+        "--timezone",
+        default="America/Chicago",
+        help="IANA timezone name for local times (default: America/Chicago)",
+    )
+    parser.add_argument(
+        "--blacklist-file",
+        help="Optional path to a text file with one Event Name OR Event Number per line to exclude",
+    )
+    parser.add_argument(
+        "--priority-column",
+        help="Optional CSV column name with base numeric priority (default: all 1.0)",
+    )
+    parser.add_argument(
+        "--type-priority-file",
+        help="Optional CSV file mapping Event Type to weight: 'Event Type,Weight'",
+    )
+    parser.add_argument(
+        "--event-priority-file",
+        help="Optional CSV file mapping specific events by name/id to weights: 'kind,key,weight'",
+    )
+    parser.add_argument(
+        "--lunch-window",
+        default="11:00-14:00",
+        help="Local time window for a 1-hour lunch break (HH:MM-HH:MM, 'none' to disable). Default: 11:00-14:00",
+    )
+    parser.add_argument(
+        "--dinner-window",
+        default="17:00-21:00",
+        help="Local time window for a 1-hour dinner break (HH:MM-HH:MM, 'none' to disable). Default: 17:00-21:00",
+    )
+    parser.add_argument(
+        "--break-step",
+        type=int,
+        default=15,
+        help="Minutes between candidate break start times inside each window (default: 15)",
+    )
+
+    args = parser.parse_args()
+
+    blacklist_items = load_blacklist(args.blacklist_file)
+    type_priority = load_type_priorities(args.type_priority_file)
+    name_priority, id_priority = load_event_priorities(args.event_priority_file)
+    lunch_window = parse_window(args.lunch_window)
+    dinner_window = parse_window(args.dinner_window)
+
+    events0, headers, tz_effective, local_tz = load_events(
+        args.csv_path,
+        args.timezone,
+        priority_column=args.priority_column,
+        blacklist_items=blacklist_items,
+        type_priority=type_priority,
+        name_priority=name_priority,
+        id_priority=id_priority,
+    )
+
+    if not events0:
+        print("No valid events found in the CSV (after applying blacklist).")
+        return
+
+    # Deduplicate by name across the whole con (choose best slot per event name)
+    events_all = collapse_duplicates_by_name(events0)
+
+    # Group events by day
+    events_by_day: Dict[date, List[Event]] = {}
+    for ev in events_all:
+        d = ev.start_local.date()
+        events_by_day.setdefault(d, []).append(ev)
+
+    selected_all: List[Event] = []
+    breaks_by_day: Dict[date, List[Break]] = {}
+
+    # Optimize each day independently (days don't interact in scheduling)
+    for day, day_events in sorted(events_by_day.items()):
+        sel, day_breaks = best_schedule_for_day(
+            day,
+            day_events,
+            local_tz,
+            lunch_window,
+            dinner_window,
+            break_step_minutes=args.break_step,
+            min_gap_minutes=args.min_gap,
+        )
+        selected_all.extend(sel)
+        if day_breaks:
+            breaks_by_day[day] = day_breaks
+
+    write_schedule(events_all, selected_all, headers, args.output)
+    print_summary(selected_all, tz_effective, breaks_by_day)
+    print(f"\nFull schedule written to: {args.output}")
+
+
+if __name__ == "__main__":
+    main()
